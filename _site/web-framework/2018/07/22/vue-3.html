@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Vue实现原理——实现双向绑定mvvm 学习笔记 | Happy Mei</title>
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="Vue实现原理——实现双向绑定mvvm 学习笔记" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="实现数据绑定的几种方法 发布者－订阅者模式 脏值检查：如angular.js，在指定事件触发时，通过脏值检测的方式比对数据是否有变更，来决定是否更新视图。这些事件有：DOM事件（输入文本、点击按钮）、XHR响应事件、浏览器Location变更事件、Timer事件（$timeout、$interval）、执行$digest()或apply()。 数据劫持：如vue.js，采用数据劫持结合发布者－订阅者模式，通过Object.defineProperty()来劫持各个属性的setter、getter，在数据变动时发布消息给订阅者，触发相应的监听回调。" />
+<meta property="og:description" content="实现数据绑定的几种方法 发布者－订阅者模式 脏值检查：如angular.js，在指定事件触发时，通过脏值检测的方式比对数据是否有变更，来决定是否更新视图。这些事件有：DOM事件（输入文本、点击按钮）、XHR响应事件、浏览器Location变更事件、Timer事件（$timeout、$interval）、执行$digest()或apply()。 数据劫持：如vue.js，采用数据劫持结合发布者－订阅者模式，通过Object.defineProperty()来劫持各个属性的setter、getter，在数据变动时发布消息给订阅者，触发相应的监听回调。" />
+<link rel="canonical" href="http://localhost:4000/web-framework/2018/07/22/vue-3.html" />
+<meta property="og:url" content="http://localhost:4000/web-framework/2018/07/22/vue-3.html" />
+<meta property="og:site_name" content="Happy Mei" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2018-07-22T01:12:06+12:00" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="Vue实现原理——实现双向绑定mvvm 学习笔记" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2018-07-22T01:12:06+12:00","datePublished":"2018-07-22T01:12:06+12:00","description":"实现数据绑定的几种方法 发布者－订阅者模式 脏值检查：如angular.js，在指定事件触发时，通过脏值检测的方式比对数据是否有变更，来决定是否更新视图。这些事件有：DOM事件（输入文本、点击按钮）、XHR响应事件、浏览器Location变更事件、Timer事件（$timeout、$interval）、执行$digest()或apply()。 数据劫持：如vue.js，采用数据劫持结合发布者－订阅者模式，通过Object.defineProperty()来劫持各个属性的setter、getter，在数据变动时发布消息给订阅者，触发相应的监听回调。","headline":"Vue实现原理——实现双向绑定mvvm 学习笔记","mainEntityOfPage":{"@type":"WebPage","@id":"http://localhost:4000/web-framework/2018/07/22/vue-3.html"},"url":"http://localhost:4000/web-framework/2018/07/22/vue-3.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/assets/main.css"><link type="application/atom+xml" rel="alternate" href="http://localhost:4000/feed.xml" title="Happy Mei" /></head>
+<body><header class="site-header" role="banner">
+
+  <div class="wrapper"><a class="site-title" rel="author" href="/">Happy Mei</a><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="/about/">About</a></div>
+      </nav></div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">Vue实现原理——实现双向绑定mvvm 学习笔记</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2018-07-22T01:12:06+12:00" itemprop="datePublished">Jul 22, 2018
+      </time></p>
+  </header>
+
+  <div class="post-content e-content" itemprop="articleBody">
+    <h2 id="实现数据绑定的几种方法">实现数据绑定的几种方法</h2>
+<ul>
+  <li>发布者－订阅者模式</li>
+  <li>脏值检查：如angular.js，在指定事件触发时，通过脏值检测的方式比对数据是否有变更，来决定是否更新视图。这些事件有：DOM事件（输入文本、点击按钮）、XHR响应事件、浏览器Location变更事件、Timer事件（$timeout、$interval）、执行$digest()或apply()。</li>
+  <li>数据劫持：如vue.js，采用数据劫持结合发布者－订阅者模式，通过<code class="language-plaintext highlighter-rouge">Object.defineProperty()</code>来劫持各个属性的<code class="language-plaintext highlighter-rouge">setter</code>、<code class="language-plaintext highlighter-rouge">getter</code>，在数据变动时发布消息给订阅者，触发相应的监听回调。</li>
+</ul>
+
+<!-- more -->
+<h2 id="实现vue的双向绑定">实现vue的双向绑定</h2>
+<p>主要通过<code class="language-plaintext highlighter-rouge">Object</code>的<code class="language-plaintext highlighter-rouge">defineProperty</code>属性，重写data的<code class="language-plaintext highlighter-rouge">set</code>和<code class="language-plaintext highlighter-rouge">get</code>函数来实现的。
+<img src="/img/2018/07/mvvm-1.png" alt="双向绑定" />
+下面是一个实现的例子，主要实现<code class="language-plaintext highlighter-rouge">v-model</code>、<code class="language-plaintext highlighter-rouge">v-bind</code>和<code class="language-plaintext highlighter-rouge">v-click</code>三个命令。</p>
+<h3 id="最后实现结果">最后实现结果</h3>
+<div class="language-html highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nt">&lt;div</span> <span class="na">id=</span><span class="s">"app"</span><span class="nt">&gt;</span>
+  <span class="nt">&lt;input</span> <span class="na">type=</span><span class="s">"text"</span> <span class="na">v-model=</span><span class="s">"number"</span> <span class="nt">/&gt;</span>
+  <span class="nt">&lt;button</span> <span class="na">type=</span><span class="s">"button"</span> <span class="na">v-click=</span><span class="s">"increment"</span><span class="nt">&gt;</span>增加<span class="nt">&lt;/button&gt;</span>
+  <span class="nt">&lt;h3</span> <span class="na">v-bind=</span><span class="s">"number"</span><span class="nt">&gt;&lt;/h3&gt;</span>
+<span class="nt">&lt;/div&gt;</span>
+</code></pre></div></div>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">var</span> <span class="nx">app</span> <span class="o">=</span> <span class="k">new</span> <span class="nf">myVue</span><span class="p">({</span>
+  <span class="na">el</span><span class="p">:</span> <span class="dl">'</span><span class="s1">#app</span><span class="dl">'</span><span class="p">,</span>
+  <span class="na">data</span><span class="p">:</span> <span class="p">{</span>
+    <span class="na">number</span><span class="p">:</span> <span class="mi">0</span>
+  <span class="p">},</span>
+  <span class="na">methods</span><span class="p">:</span> <span class="p">{</span>
+    <span class="na">increment</span><span class="p">:</span> <span class="kd">function</span><span class="p">()</span> <span class="p">{</span>
+      <span class="k">this</span><span class="p">.</span><span class="nx">number</span><span class="o">++</span>
+    <span class="p">}</span>
+  <span class="p">}</span>
+<span class="p">})</span>
+</code></pre></div></div>
+<h3 id="mvvm实例">mvvm实例</h3>
+<p><code class="language-plaintext highlighter-rouge">myVue</code>构造函数</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">function</span> <span class="nf">myVue</span><span class="p">(</span><span class="nx">options</span><span class="p">)</span> <span class="p">{</span>
+  <span class="k">this</span><span class="p">.</span><span class="nf">_init</span><span class="p">(</span><span class="nx">options</span><span class="p">)</span>
+<span class="p">}</span>
+<span class="nx">myVue</span><span class="p">.</span><span class="nx">prototype</span><span class="p">.</span><span class="nx">_init</span> <span class="o">=</span> <span class="nf">function </span><span class="p">(</span><span class="nx">options</span><span class="p">)</span> <span class="p">{</span>
+  <span class="k">this</span><span class="p">.</span><span class="nx">$options</span> <span class="o">=</span> <span class="nx">options</span>
+  <span class="k">this</span><span class="p">.</span><span class="nx">$el</span> <span class="o">=</span> <span class="nb">document</span><span class="p">.</span><span class="nf">querySelector</span><span class="p">(</span><span class="nx">options</span><span class="p">.</span><span class="nx">el</span><span class="p">)</span> <span class="c1">// 根节点dom</span>
+  <span class="k">this</span><span class="p">.</span><span class="nx">$data</span> <span class="o">=</span> <span class="nx">options</span><span class="p">.</span><span class="nx">data</span>
+  <span class="k">this</span><span class="p">.</span><span class="nx">$methods</span> <span class="o">=</span> <span class="nx">options</span><span class="p">.</span><span class="nx">methods</span>
+
+  <span class="k">this</span><span class="p">.</span><span class="nx">_binding</span> <span class="o">=</span> <span class="p">{}</span> <span class="c1">// 绑定的订阅者</span>
+  <span class="k">this</span><span class="p">.</span><span class="nf">_observe</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">$data</span><span class="p">)</span> <span class="c1">// 监听属性</span>
+  <span class="k">this</span><span class="p">.</span><span class="nf">_compile</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">$el</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre></div></div>
+<h3 id="observer-监听器">Observer 监听器</h3>
+<p>监听每个数据的变化，并且在监听到变化时通知订阅者。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nx">myVue</span><span class="p">.</span><span class="nx">prototype</span><span class="p">.</span><span class="nx">_observe</span> <span class="o">=</span> <span class="kd">function</span><span class="p">(</span><span class="nx">obj</span><span class="p">)</span> <span class="p">{</span>
+  <span class="kd">var</span> <span class="nx">value</span>
+  <span class="k">for </span><span class="p">(</span><span class="nx">key</span> <span class="k">in</span> <span class="nx">obj</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">if </span><span class="p">(</span><span class="nx">obj</span><span class="p">.</span><span class="nf">hasOwnProperty</span><span class="p">(</span><span class="nx">key</span><span class="p">))</span> <span class="p">{</span>
+      <span class="nx">value</span> <span class="o">=</span> <span class="nx">obj</span><span class="p">[</span><span class="nx">key</span><span class="p">]</span>
+      <span class="k">if </span><span class="p">(</span><span class="k">typeof</span> <span class="nx">value</span> <span class="o">===</span> <span class="dl">'</span><span class="s1">object</span><span class="dl">'</span><span class="p">)</span> <span class="p">{</span>
+        <span class="k">this</span><span class="p">.</span><span class="nf">_observe</span><span class="p">(</span><span class="nx">value</span><span class="p">)</span>
+      <span class="p">}</span>
+      <span class="k">this</span><span class="p">.</span><span class="nx">_binding</span><span class="p">[</span><span class="nx">key</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="na">_watchers</span><span class="p">:</span> <span class="p">[]</span>
+      <span class="p">}</span>
+      <span class="kd">var</span> <span class="nx">binding</span> <span class="o">=</span> <span class="k">this</span><span class="p">.</span><span class="nx">_binding</span><span class="p">[</span><span class="nx">key</span><span class="p">]</span>
+      <span class="nb">Object</span><span class="p">.</span><span class="nf">defineProperty</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">$data</span><span class="p">,</span> <span class="nx">key</span><span class="p">,</span> <span class="p">{</span>
+        <span class="na">enumerable</span><span class="p">:</span> <span class="kc">true</span><span class="p">,</span>
+        <span class="na">configurable</span><span class="p">:</span> <span class="kc">true</span><span class="p">,</span>
+        <span class="na">get</span><span class="p">:</span> <span class="kd">function</span><span class="p">()</span> <span class="p">{</span>
+          <span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="dl">'</span><span class="s1">获取属性</span><span class="dl">'</span> <span class="o">+</span> <span class="nx">key</span> <span class="o">+</span> <span class="dl">'</span><span class="s1">: </span><span class="dl">'</span> <span class="o">+</span> <span class="nx">value</span><span class="p">)</span>
+          <span class="k">return</span> <span class="nx">value</span>
+        <span class="p">},</span>
+        <span class="na">set</span><span class="p">:</span> <span class="kd">function</span><span class="p">(</span><span class="nx">newVal</span><span class="p">)</span> <span class="p">{</span>
+          <span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="dl">'</span><span class="s1">设置属性</span><span class="dl">'</span> <span class="o">+</span> <span class="nx">key</span> <span class="o">+</span> <span class="dl">'</span><span class="s1">: </span><span class="dl">'</span> <span class="o">+</span> <span class="nx">newVal</span><span class="p">)</span>
+          <span class="nx">value</span> <span class="o">=</span> <span class="nx">newVal</span>
+          <span class="c1">// 通知该属性的所有订阅者更新数据</span>
+          <span class="nx">binding</span><span class="p">.</span><span class="nx">_watchers</span><span class="p">.</span><span class="nf">forEach</span><span class="p">(</span><span class="kd">function</span><span class="p">(</span><span class="nx">item</span><span class="p">)</span> <span class="p">{</span>
+            <span class="nx">item</span><span class="p">.</span><span class="nf">update</span><span class="p">()</span>
+          <span class="p">})</span>
+        <span class="p">}</span>
+      <span class="p">})</span>
+    <span class="p">}</span>
+  <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div></div>
+<h3 id="订阅者">订阅者</h3>
+<p>用来绑定更新函数，实现对DOM元素的更新</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">function</span> <span class="nf">Watcher</span><span class="p">(</span><span class="nx">el</span><span class="p">,</span> <span class="nx">vm</span><span class="p">,</span> <span class="nx">exp</span><span class="p">,</span> <span class="nx">attr</span><span class="p">)</span> <span class="p">{</span>
+  <span class="k">this</span><span class="p">.</span><span class="nx">el</span> <span class="o">=</span> <span class="nx">el</span> <span class="err">　</span><span class="c1">// 指令对应的DOM元素</span>
+  <span class="k">this</span><span class="p">.</span><span class="nx">vm</span> <span class="o">=</span> <span class="nx">vm</span> <span class="c1">// 指令所属的myVue实例</span>
+  <span class="k">this</span><span class="p">.</span><span class="nx">exp</span> <span class="o">=</span> <span class="nx">exp</span> <span class="c1">// myVue实例更新的属性</span>
+  <span class="k">this</span><span class="p">.</span><span class="nx">attr</span> <span class="o">=</span> <span class="nx">attr</span> <span class="c1">// DOM元素绑定的属性值</span>
+
+  <span class="k">this</span><span class="p">.</span><span class="nf">update</span><span class="p">()</span>
+<span class="p">}</span>
+<span class="c1">// 更新视图</span>
+<span class="nx">Watcher</span><span class="p">.</span><span class="nx">prototype</span><span class="p">.</span><span class="nx">update</span> <span class="o">=</span> <span class="kd">function</span><span class="p">()</span> <span class="p">{</span>
+  <span class="k">this</span><span class="p">.</span><span class="nx">el</span><span class="p">[</span><span class="k">this</span><span class="p">.</span><span class="nx">attr</span><span class="p">]</span> <span class="o">=</span> <span class="k">this</span><span class="p">.</span><span class="nx">vm</span><span class="p">.</span><span class="nx">$data</span><span class="p">[</span><span class="k">this</span><span class="p">.</span><span class="nx">exp</span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div></div>
+<h3 id="compile解析"><code class="language-plaintext highlighter-rouge">Compile</code>解析</h3>
+<p>解析<code class="language-plaintext highlighter-rouge">v-bind</code>、<code class="language-plaintext highlighter-rouge">v-model</code>、<code class="language-plaintext highlighter-rouge">v-click</code>等指令，并对view与model进行绑定</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nx">myVue</span><span class="p">.</span><span class="nx">prototype</span><span class="p">.</span><span class="nx">_compile</span> <span class="o">=</span> <span class="kd">function</span><span class="p">(</span><span class="nx">app</span><span class="p">)</span> <span class="p">{</span>
+  <span class="kd">var</span> <span class="nx">nodes</span> <span class="o">=</span> <span class="nx">app</span><span class="p">.</span><span class="nx">children</span>
+  <span class="kd">var</span> <span class="nx">_this</span> <span class="o">=</span> <span class="k">this</span>
+  <span class="k">for </span><span class="p">(</span><span class="kd">let</span> <span class="nx">i</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="nx">len</span> <span class="o">=</span> <span class="nx">nodes</span><span class="p">.</span><span class="nx">length</span><span class="p">;</span> <span class="nx">i</span> <span class="o">&lt;</span> <span class="nx">len</span><span class="p">;</span> <span class="nx">i</span><span class="o">++</span><span class="p">)</span> <span class="p">{</span>
+    <span class="kd">var</span> <span class="nx">node</span> <span class="o">=</span> <span class="nx">nodes</span><span class="p">[</span><span class="nx">i</span><span class="p">]</span>
+    <span class="k">if </span><span class="p">(</span><span class="nx">node</span><span class="p">.</span><span class="nx">children</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span> <span class="p">{</span>
+      <span class="k">this</span><span class="p">.</span><span class="nf">_compile</span><span class="p">(</span><span class="nx">node</span><span class="p">)</span>
+    <span class="p">}</span>
+    <span class="c1">// v-click</span>
+    <span class="k">if </span><span class="p">(</span><span class="nx">node</span><span class="p">.</span><span class="nf">hasAttribute</span><span class="p">(</span><span class="dl">'</span><span class="s1">v-click</span><span class="dl">'</span><span class="p">))</span> <span class="p">{</span>
+      <span class="kd">var</span> <span class="nx">methodName</span> <span class="o">=</span> <span class="nx">node</span><span class="p">.</span><span class="nf">getAttribute</span><span class="p">(</span><span class="dl">'</span><span class="s1">v-click</span><span class="dl">'</span><span class="p">)</span>
+      <span class="nx">node</span><span class="p">.</span><span class="nx">onclick</span> <span class="o">=</span> <span class="nx">_this</span><span class="p">.</span><span class="nx">$methods</span><span class="p">[</span><span class="nx">methodName</span><span class="p">].</span><span class="nf">bind</span><span class="p">(</span><span class="nx">_this</span><span class="p">.</span><span class="nx">$data</span><span class="p">)</span>
+    <span class="p">}</span>
+    <span class="c1">// v-model</span>
+    <span class="k">if </span><span class="p">(</span><span class="nx">node</span><span class="p">.</span><span class="nf">hasAttribute</span><span class="p">(</span><span class="dl">'</span><span class="s1">v-model</span><span class="dl">'</span><span class="p">)</span> <span class="o">&amp;&amp;</span> <span class="p">(</span><span class="nx">node</span><span class="p">.</span><span class="nx">tagName</span> <span class="o">===</span> <span class="dl">'</span><span class="s1">INPUT</span><span class="dl">'</span> <span class="o">||</span> <span class="nx">node</span><span class="p">.</span><span class="nx">tagName</span> <span class="o">===</span> <span class="dl">'</span><span class="s1">TEXTAREA</span><span class="dl">'</span><span class="p">))</span> <span class="p">{</span>
+      <span class="kd">var</span> <span class="nx">dataName</span> <span class="o">=</span> <span class="nx">node</span><span class="p">.</span><span class="nf">getAttribute</span><span class="p">(</span><span class="dl">'</span><span class="s1">v-model</span><span class="dl">'</span><span class="p">)</span>
+      <span class="c1">// 添加订阅者</span>
+      <span class="nx">_this</span><span class="p">.</span><span class="nx">_binding</span><span class="p">[</span><span class="nx">dataName</span><span class="p">].</span><span class="nx">_watchers</span><span class="p">.</span><span class="nf">push</span><span class="p">(</span><span class="k">new</span> <span class="nc">Watcher</span><span class="p">(</span><span class="nx">node</span><span class="p">,</span> <span class="nx">_this</span><span class="p">,</span> <span class="nx">dataName</span><span class="p">,</span> <span class="dl">'</span><span class="s1">value</span><span class="dl">'</span><span class="p">))</span>
+      <span class="nx">node</span><span class="p">.</span><span class="nf">addEventListener</span><span class="p">(</span><span class="dl">'</span><span class="s1">input</span><span class="dl">'</span><span class="p">,</span> <span class="kd">function</span><span class="p">()</span> <span class="p">{</span>
+        <span class="nx">_this</span><span class="p">.</span><span class="nx">$data</span><span class="p">[</span><span class="nx">dataName</span><span class="p">]</span> <span class="o">=</span> <span class="k">this</span><span class="p">.</span><span class="nx">value</span> <span class="c1">// 使data与dom的值保持一致</span>
+      <span class="p">})</span>
+    <span class="p">}</span>
+    <span class="c1">// v-bind</span>
+    <span class="k">if </span><span class="p">(</span><span class="nx">node</span><span class="p">.</span><span class="nf">hasAttribute</span><span class="p">(</span><span class="dl">'</span><span class="s1">v-bind</span><span class="dl">'</span><span class="p">))</span> <span class="p">{</span>
+      <span class="kd">var</span> <span class="nx">dataName</span> <span class="o">=</span> <span class="nx">node</span><span class="p">.</span><span class="nf">getAttribute</span><span class="p">(</span><span class="dl">'</span><span class="s1">v-bind</span><span class="dl">'</span><span class="p">)</span>
+      <span class="c1">// 添加订阅者</span>
+      <span class="nx">_this</span><span class="p">.</span><span class="nx">_binding</span><span class="p">[</span><span class="nx">dataName</span><span class="p">].</span><span class="nx">_watchers</span><span class="p">.</span><span class="nf">push</span><span class="p">(</span><span class="k">new</span> <span class="nc">Watcher</span><span class="p">(</span><span class="nx">node</span><span class="p">,</span> <span class="nx">_this</span><span class="p">,</span> <span class="nx">dataName</span><span class="p">,</span> <span class="dl">'</span><span class="s1">innerHTML</span><span class="dl">'</span><span class="p">))</span>
+    <span class="p">}</span>
+  <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div></div>
+<h2 id="源码">源码</h2>
+<p><a href="https://github.com/seminelee/mvvm-demo">mvvm-demo</a></p>
+
+<h2 id="参考">参考</h2>
+<ul>
+  <li><a href="https://github.com/DMQ/mvvm">剖析vue实现原理，自己动手实现mvvm</a></li>
+  <li><a href="https://mp.weixin.qq.com/s/MGsEGejaADVHGlZFYQgCnQ">面试题：你能写一个 Vue 的双向数据绑定吗？</a></li>
+</ul>
+
+  </div><a class="u-url" href="/web-framework/2018/07/22/vue-3.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Happy Mei</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Happy Mei</li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/happy-mei"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#github"></use></svg> <span class="username">happy-mei</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>A frontend developer&#39;s blog</p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

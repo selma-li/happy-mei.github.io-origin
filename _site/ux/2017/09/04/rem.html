@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>基于js+rem的移动端自适应方案小总结 | Happy Mei</title>
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="基于js+rem的移动端自适应方案小总结" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="用rem作单位 rem是CSS3引进的一个新的单位。W3C关于rem的定义是：等于根元素上的font-size的计算值。比如，当html的font-size为16px时，1rem=16px。 它的兼容性也较高，支持的浏览器有iOS Safari9.3+、Android Browser4.4+、Chrome49+、Firefox52+、IE11等，符合一般项目的浏览器兼容要求。" />
+<meta property="og:description" content="用rem作单位 rem是CSS3引进的一个新的单位。W3C关于rem的定义是：等于根元素上的font-size的计算值。比如，当html的font-size为16px时，1rem=16px。 它的兼容性也较高，支持的浏览器有iOS Safari9.3+、Android Browser4.4+、Chrome49+、Firefox52+、IE11等，符合一般项目的浏览器兼容要求。" />
+<link rel="canonical" href="http://localhost:4000/ux/2017/09/04/rem.html" />
+<meta property="og:url" content="http://localhost:4000/ux/2017/09/04/rem.html" />
+<meta property="og:site_name" content="Happy Mei" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2017-09-04T11:48:20+12:00" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="基于js+rem的移动端自适应方案小总结" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2017-09-04T11:48:20+12:00","datePublished":"2017-09-04T11:48:20+12:00","description":"用rem作单位 rem是CSS3引进的一个新的单位。W3C关于rem的定义是：等于根元素上的font-size的计算值。比如，当html的font-size为16px时，1rem=16px。 它的兼容性也较高，支持的浏览器有iOS Safari9.3+、Android Browser4.4+、Chrome49+、Firefox52+、IE11等，符合一般项目的浏览器兼容要求。","headline":"基于js+rem的移动端自适应方案小总结","mainEntityOfPage":{"@type":"WebPage","@id":"http://localhost:4000/ux/2017/09/04/rem.html"},"url":"http://localhost:4000/ux/2017/09/04/rem.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/assets/main.css"><link type="application/atom+xml" rel="alternate" href="http://localhost:4000/feed.xml" title="Happy Mei" /></head>
+<body><header class="site-header" role="banner">
+
+  <div class="wrapper"><a class="site-title" rel="author" href="/">Happy Mei</a><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="/about/">About</a></div>
+      </nav></div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">基于js+rem的移动端自适应方案小总结</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2017-09-04T11:48:20+12:00" itemprop="datePublished">Sep 4, 2017
+      </time></p>
+  </header>
+
+  <div class="post-content e-content" itemprop="articleBody">
+    <h2 id="用rem作单位">用rem作单位</h2>
+<p>rem是CSS3引进的一个新的单位。W3C关于rem的定义是：等于根元素上的font-size的计算值。比如，当html的font-size为16px时，1rem=16px。
+它的兼容性也较高，支持的浏览器有iOS Safari9.3+、Android Browser4.4+、Chrome49+、Firefox52+、IE11等，符合一般项目的浏览器兼容要求。
+<!-- more -->
+<img src="/img/2017/09/rem.jpeg" alt="适配" /></p>
+
+<p>根据rem的特性，我们可以想到，我们能在设置元素的width、height等属性时使用rem作为单位，用js根据屏幕的分辨率，改变根元素html的font-size的值，从而实现元素相对于屏幕等比缩放。</p>
+
+<h2 id="用less写单位转换">用less写单位转换</h2>
+<p>如果设置每一个元素的属性时都需要手动计算rem就会很麻烦，于是我们可以用less写一个类pxtorem</p>
+<pre><code class="language-less">@base: 50px;
+html {
+    font-size: @base;
+}
+
+.pxtorem(@pro, @px) {
+    @{pro}: (@px / @base) * 1rem;
+}
+/*较特殊的calc函数*/
+.pxtoremcalc(@pro, @per, @px) {
+    @{pro}: calc(~"@{per} - "(@px / @base) * 1rem);
+}
+</code></pre>
+<p>调用</p>
+<pre><code class="language-less">.example {
+    .pxtorem(width, 120px);
+    .pxtorem(height, 100%, 50px);
+}
+</code></pre>
+
+<p>或者也可以用sass写一个pxtorem函数。因为less不支持函数，所以如果用less需要先安装插件<a href="https://github.com/seven-phases-max/less-plugin-functions">less-plugin-functions</a>。详细用法看链接的readme.md</p>
+
+<h2 id="用js改变根元素的font-size值">用js改变根元素的font-size值</h2>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">function</span> <span class="nf">setFont</span><span class="p">(){</span>
+    <span class="kd">var</span> <span class="nx">baseWidth</span> <span class="o">=</span> <span class="mi">800</span><span class="p">;</span> <span class="c1">// 设计稿宽度</span>
+    <span class="kd">var</span> <span class="nx">baseHeight</span> <span class="o">=</span> <span class="mi">1232</span><span class="p">;</span> <span class="c1">// 设计稿高度</span>
+    <span class="kd">var</span> <span class="nx">htmlFont</span> <span class="o">=</span> <span class="mi">50</span><span class="p">;</span> <span class="c1">// 预设的根元素html的font-size值</span>
+    <span class="kd">var</span> <span class="nx">scale</span> <span class="o">=</span> <span class="nb">Math</span><span class="p">.</span><span class="nf">min</span><span class="p">(</span><span class="nb">window</span><span class="p">.</span><span class="nx">innerWidth</span> <span class="o">/</span> <span class="nx">baseWidth</span><span class="p">,</span> <span class="nb">window</span><span class="p">.</span><span class="nx">innerHeight</span> <span class="o">/</span> <span class="nx">baseHeight</span><span class="p">);</span>
+    <span class="nb">document</span><span class="p">.</span><span class="nf">getElementsByTagName</span><span class="p">(</span><span class="dl">'</span><span class="s1">html</span><span class="dl">'</span><span class="p">)[</span><span class="mi">0</span><span class="p">].</span><span class="nx">style</span><span class="p">.</span><span class="nx">fontSize</span> <span class="o">=</span> <span class="nx">scale</span> <span class="o">*</span> <span class="nx">htmlFont</span> <span class="o">+</span> <span class="dl">'</span><span class="s1">px</span><span class="dl">'</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="nb">window</span><span class="p">.</span><span class="nf">addEventListener</span><span class="p">(</span><span class="dl">'</span><span class="s1">resize</span><span class="dl">'</span><span class="p">,</span><span class="nx">setFont</span><span class="p">,</span><span class="kc">false</span><span class="p">)</span>
+<span class="nf">setFont</span><span class="p">();</span>
+</code></pre></div></div>
+<p>其中，800px是设计稿的宽度，50px是预设的html的font-size值。设置50px是因为减少小数位，以及方便通过rem单位的值看出px单位的值，比如，0.12rem即为24px。之后，判断屏幕宽高与设计稿宽高的比，取相差较大的那个进行缩放。比如，屏幕宽度为320时，html的font-size就会设置为320 / 800 * 50 + ‘px’ 即20px。</p>
+
+<h2 id="最后">最后</h2>
+<p>在此方案中，可灵活使用rem单位，对于不希望等比缩放的属性如font-size可使用px为单位。而对于图片，针对retina屏幕引起的问题，常见的解决方案有根据设备的dpr用图片服务器生成1x、2x、3x的图片等，这里暂不做探究。</p>
+
+  </div><a class="u-url" href="/ux/2017/09/04/rem.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Happy Mei</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Happy Mei</li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/happy-mei"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#github"></use></svg> <span class="username">happy-mei</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>A frontend developer&#39;s blog</p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

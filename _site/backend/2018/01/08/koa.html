@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>koa学习笔记 | Happy Mei</title>
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="koa学习笔记" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="准备 Koa是一种Web框架。 由Express原班人马打造的koa，致力于成为一个更小、更健壮、更富有表现力的Web框架。使用koa编写web应用，通过组合不同的generator，可以免除重复繁琐的回调函数嵌套，并极大地提升常用错误处理效率。Koa没有捆绑任何中间件，它仅仅提供了一个轻量优雅的函数库，使得编写 Web 应用变得得心应手。 Koa is a new web framework designed by the team behind Express, which aims to be a smaller, more expressive, and more robust foundation for web applications and APIs. Through leveraging generators Koa allows you to ditch callbacks and greatly increase error-handling. Koa does not bundle any middleware within core, and provides an elegant suite of methods that make writing servers fast and enjoyable." />
+<meta property="og:description" content="准备 Koa是一种Web框架。 由Express原班人马打造的koa，致力于成为一个更小、更健壮、更富有表现力的Web框架。使用koa编写web应用，通过组合不同的generator，可以免除重复繁琐的回调函数嵌套，并极大地提升常用错误处理效率。Koa没有捆绑任何中间件，它仅仅提供了一个轻量优雅的函数库，使得编写 Web 应用变得得心应手。 Koa is a new web framework designed by the team behind Express, which aims to be a smaller, more expressive, and more robust foundation for web applications and APIs. Through leveraging generators Koa allows you to ditch callbacks and greatly increase error-handling. Koa does not bundle any middleware within core, and provides an elegant suite of methods that make writing servers fast and enjoyable." />
+<link rel="canonical" href="http://localhost:4000/backend/2018/01/08/koa.html" />
+<meta property="og:url" content="http://localhost:4000/backend/2018/01/08/koa.html" />
+<meta property="og:site_name" content="Happy Mei" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2018-01-08T02:57:33+13:00" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="koa学习笔记" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2018-01-08T02:57:33+13:00","datePublished":"2018-01-08T02:57:33+13:00","description":"准备 Koa是一种Web框架。 由Express原班人马打造的koa，致力于成为一个更小、更健壮、更富有表现力的Web框架。使用koa编写web应用，通过组合不同的generator，可以免除重复繁琐的回调函数嵌套，并极大地提升常用错误处理效率。Koa没有捆绑任何中间件，它仅仅提供了一个轻量优雅的函数库，使得编写 Web 应用变得得心应手。 Koa is a new web framework designed by the team behind Express, which aims to be a smaller, more expressive, and more robust foundation for web applications and APIs. Through leveraging generators Koa allows you to ditch callbacks and greatly increase error-handling. Koa does not bundle any middleware within core, and provides an elegant suite of methods that make writing servers fast and enjoyable.","headline":"koa学习笔记","mainEntityOfPage":{"@type":"WebPage","@id":"http://localhost:4000/backend/2018/01/08/koa.html"},"url":"http://localhost:4000/backend/2018/01/08/koa.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/assets/main.css"><link type="application/atom+xml" rel="alternate" href="http://localhost:4000/feed.xml" title="Happy Mei" /></head>
+<body><header class="site-header" role="banner">
+
+  <div class="wrapper"><a class="site-title" rel="author" href="/">Happy Mei</a><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="/about/">About</a></div>
+      </nav></div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">koa学习笔记</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2018-01-08T02:57:33+13:00" itemprop="datePublished">Jan 8, 2018
+      </time></p>
+  </header>
+
+  <div class="post-content e-content" itemprop="articleBody">
+    <h2 id="准备">准备</h2>
+<p><a href="http://koajs.com/">Koa</a>是一种Web框架。
+由Express原班人马打造的koa，致力于成为一个更小、更健壮、更富有表现力的Web框架。使用koa编写web应用，通过组合不同的generator，可以免除重复繁琐的回调函数嵌套，并极大地提升常用错误处理效率。Koa没有捆绑任何中间件，它仅仅提供了一个轻量优雅的函数库，使得编写 Web 应用变得得心应手。</p>
+<blockquote>
+  <p>Koa is a new web framework designed by the team behind Express, which aims to be a smaller, more expressive, and more robust foundation for web applications and APIs. Through leveraging generators Koa allows you to ditch callbacks and greatly increase error-handling. Koa does not bundle any middleware within core, and provides an elegant suite of methods that make writing servers fast and enjoyable.</p>
+</blockquote>
+
+<!-- more -->
+<p>Koa需要node 7.6.0以上的版本，以支持ES6和<code class="language-plaintext highlighter-rouge">async</code>方法。</p>
+
+<h2 id="hello-world">Hello World</h2>
+<p>下面是官网的例子</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="nx">Koa</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">koa</span><span class="dl">'</span><span class="p">)</span>
+<span class="kd">const</span> <span class="nx">app</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">Koa</span><span class="p">()</span>
+
+<span class="c1">// 中间件</span>
+<span class="nx">app</span><span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="k">async </span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="nx">next</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="nx">ctx</span><span class="p">.</span><span class="nx">body</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">Hello World</span><span class="dl">'</span>
+<span class="p">})</span>
+<span class="nx">app</span><span class="p">.</span><span class="nf">listen</span><span class="p">(</span><span class="mi">3000</span><span class="p">)</span>
+</code></pre></div></div>
+
+<h2 id="koa应用程序">Koa应用程序</h2>
+<p>在执行<code class="language-plaintext highlighter-rouge">new Koa()</code>时创建的对象被称为Koa应用对象。
+应用对象是带有node http服务的Koa接口。它可以处理中间件的注册，将http请求分发到中间件，进行默认错误处理，以及应对上下文，请求和响应对象进行配置。
+上面的代码架设了一个http服务，监听3000端口。</p>
+
+<h2 id="中间件">中间件</h2>
+<p>Koa 是一个中间件框架，可以采用两种不同的方法来实现中间件：</p>
+<ul>
+  <li>async function</li>
+  <li>common function</li>
+</ul>
+
+<p>上面的代码用的是async function(node v7.6+)。
+中间件通常带有两个参数(ctx, next)，ctx是一个请求的上下文(context)，next是调用执行下游中间件的函数，在代码执行完成后通过<code class="language-plaintext highlighter-rouge">then</code>方法返回一个<code class="language-plaintext highlighter-rouge">Promise</code>。</p>
+
+<h3 id="级联代码">级联代码</h3>
+<p>Koa 中间件以一种非常传统的方式级联起来，如下面的例子，代码执行的顺序如注释。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="nx">Koa</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">koa</span><span class="dl">'</span><span class="p">)</span>
+<span class="kd">const</span> <span class="nx">app</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">Koa</span><span class="p">()</span>
+
+<span class="c1">// x-response-time</span>
+<span class="nx">app</span><span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="k">async </span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="nx">next</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="c1">// (1) 进入路由</span>
+  <span class="kd">const</span> <span class="nx">start</span> <span class="o">=</span> <span class="nb">Date</span><span class="p">.</span><span class="nf">now</span><span class="p">()</span>
+  <span class="k">await</span> <span class="nf">next</span><span class="p">()</span>
+  <span class="c1">// (5) 再次进入 x-response-time 中间件，记录2次通过此中间件「穿越」的时间</span>
+  <span class="kd">const</span> <span class="nx">ms</span> <span class="o">=</span> <span class="nb">Date</span><span class="p">.</span><span class="nf">now</span><span class="p">()</span> <span class="o">-</span> <span class="nx">start</span>
+  <span class="nx">ctx</span><span class="p">.</span><span class="nf">set</span><span class="p">(</span><span class="dl">'</span><span class="s1">X-Response-Time</span><span class="dl">'</span><span class="p">,</span> <span class="s2">`</span><span class="p">${</span><span class="nx">ms</span><span class="p">}</span><span class="s2">ms`</span><span class="p">)</span>
+  <span class="c1">// (6) 返回 ctx.body</span>
+<span class="p">})</span>
+
+<span class="c1">// logger</span>
+<span class="nx">app</span><span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="k">async </span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="nx">next</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="c1">// (2) 进入 logger 中间件</span>
+  <span class="kd">const</span> <span class="nx">start</span> <span class="o">=</span> <span class="nb">Date</span><span class="p">.</span><span class="nf">now</span><span class="p">()</span>
+  <span class="k">await</span> <span class="nf">next</span><span class="p">()</span>
+  <span class="c1">// (4) 再次进入 logger 中间件，记录2次通过此中间件「穿越」的时间</span>
+  <span class="kd">const</span> <span class="nx">ms</span> <span class="o">=</span> <span class="nb">Date</span><span class="p">.</span><span class="nf">now</span><span class="p">()</span> <span class="o">-</span> <span class="nx">start</span>
+  <span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="s2">`</span><span class="p">${</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">method</span><span class="p">}</span><span class="s2"> </span><span class="p">${</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">url</span><span class="p">}</span><span class="s2"> - </span><span class="p">${</span><span class="nx">ms</span><span class="p">}</span><span class="s2">`</span><span class="p">)</span>
+<span class="p">})</span>
+
+<span class="c1">// response</span>
+<span class="nx">app</span><span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="k">async</span> <span class="nx">ctx</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="c1">// (3) 进入 response 中间件，没有捕获到下一个符合条件的中间件，传递到 upstream</span>
+  <span class="nx">ctx</span><span class="p">.</span><span class="nx">body</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">Hello World</span><span class="dl">'</span>
+<span class="p">})</span>
+
+<span class="nx">app</span><span class="p">.</span><span class="nf">listen</span><span class="p">(</span><span class="mi">3000</span><span class="p">)</span>
+</code></pre></div></div>
+<p>一开始，用户的请求通过x-response-time和logger中间件。这两个中间件记录了一些请求细节。然后“穿过”response 中间件一次，最终结束请求，返回“Hello World”。
+当程序运行到<code class="language-plaintext highlighter-rouge">await next()</code>时，代码流会暂停执行这个中间件到剩余代码，转而切换到下一个被定义的中间件执行代码，这样切换控制权的方式，被称为downstream，当没有下一个中间件执行downstream的时候，代码会逆序执行（回到<code class="language-plaintext highlighter-rouge">await next()</code>执行下一行）。</p>
+
+<p>“级联”这个词许多人也许在CSS中听说过，如果你不能理解为什么在这里使用这个词，可以将这种路由结构想象成LESS的继承嵌套书写方式。
+下面的“洋葱”图更能形象地表达。用户的请求先后经过登陆管理，状态码重定向，错误处理，cache缓存中间件，session会话中间件，routes路由中间件，应用。响应逆向经过这些步骤传递出去。
+<img src="/img/2018/01/cascading.png" alt="级联模型" /></p>
+
+<h2 id="context内容">Context(内容)</h2>
+<p>每个中间件都接受一个Koa的<code class="language-plaintext highlighter-rouge">Context</code>对象。<code class="language-plaintext highlighter-rouge">Context</code>将 node 的<code class="language-plaintext highlighter-rouge">request</code>和<code class="language-plaintext highlighter-rouge">response</code>对象封装到单个对象中。<code class="language-plaintext highlighter-rouge">ctx</code>通常用作上下文对象的参数名称。</p>
+<h3 id="ctxrequest">ctx.request</h3>
+<p>Koa提供了一个<code class="language-plaintext highlighter-rouge">Request</code>对象作为<code class="language-plaintext highlighter-rouge">Context</code>的<code class="language-plaintext highlighter-rouge">request</code>属性，即<code class="language-plaintext highlighter-rouge">ctx.request</code>。 Koa的<code class="language-plaintext highlighter-rouge">Request</code>对象提供了用于处理 http请求的方法，该请求委托给 node<code class="language-plaintext highlighter-rouge">http</code>模块的<a href="https://nodejs.org/api/http.html#http_class_http_incomingmessage">IncomingMessage</a>。
+下面是一个检查请求客户端xml支持的示例。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nx">app</span><span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="k">async </span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="nx">next</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="nx">ctx</span><span class="p">.</span><span class="nf">assert</span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">request</span><span class="p">.</span><span class="nf">accepts</span><span class="p">(</span><span class="dl">'</span><span class="s1">xml</span><span class="dl">'</span><span class="p">),</span> <span class="mi">406</span><span class="p">);</span>
+  <span class="c1">// 相当于:</span>
+  <span class="c1">// if (!ctx.request.accepts('xml')) ctx.throw(406);</span>
+  <span class="k">await</span> <span class="nf">next</span><span class="p">();</span>
+<span class="p">})</span>
+</code></pre></div></div>
+
+<h3 id="ctxresponse">ctx.response</h3>
+<p>Koa提供了一个<code class="language-plaintext highlighter-rouge">Response</code>对象作为<code class="language-plaintext highlighter-rouge">Context</code>的<code class="language-plaintext highlighter-rouge">response</code>属性，即<code class="language-plaintext highlighter-rouge">ctx.response</code>。 Koa的<code class="language-plaintext highlighter-rouge">Response</code>对象提供了用于处理<code class="language-plaintext highlighter-rouge">http</code>响应的方法，该响应委托给<a href="https://nodejs.org/api/http.html#http_class_http_serverresponse">ServerResponse</a>。
+下面是一个使用Koa的｀Response｀对象将文件作为响应体流式传输的示例（返回一个页面)。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nx">app</span><span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="k">async </span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="nx">next</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="k">await</span> <span class="nf">next</span><span class="p">()</span>
+  <span class="nx">ctx</span><span class="p">.</span><span class="nx">response</span><span class="p">.</span><span class="nx">type</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">html</span><span class="dl">'</span>
+  <span class="nx">ctx</span><span class="p">.</span><span class="nx">response</span><span class="p">.</span><span class="nx">body</span> <span class="o">=</span> <span class="nx">fs</span><span class="p">.</span><span class="nf">createReadStream</span><span class="p">(</span><span class="dl">'</span><span class="s1">index.html</span><span class="dl">'</span><span class="p">)</span>
+<span class="p">})</span>
+</code></pre></div></div>
+<p>更详细的API参阅<a href="https://github.com/demopark/koa-docs-Zh-CN/blob/master/api/request.md">请求 API 参考</a>, <a href="https://github.com/demopark/koa-docs-Zh-CN/blob/master/api/response.md">响应 API 参考</a>和<a href="https://github.com/koajs/koa/blob/master/docs/api/context.md">上下文 API 参考</a>。</p>
+
+<h2 id="koa-router">koa-router</h2>
+<p><a href="https://www.npmjs.com/package/koa-router">koa-router</a>是koa的路由中间件。
+可以先看一下原生路由和<code class="language-plaintext highlighter-rouge">koa-router</code>的基本用法的对比。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">// 原生路由</span>
+<span class="nx">app</span><span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="k">async</span> <span class="nx">ctx</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="k">if </span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">request</span><span class="p">.</span><span class="nx">path</span> <span class="o">!==</span> <span class="dl">'</span><span class="s1">/</span><span class="dl">'</span><span class="p">)</span> <span class="p">{</span>
+    <span class="nx">ctx</span><span class="p">.</span><span class="nx">response</span><span class="p">.</span><span class="nx">type</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">html</span><span class="dl">'</span><span class="p">;</span>
+    <span class="nx">ctx</span><span class="p">.</span><span class="nx">response</span><span class="p">.</span><span class="nx">body</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">&lt;a href="/"&gt;Index Page&lt;/a&gt;</span><span class="dl">'</span><span class="p">;</span>
+  <span class="p">}</span> <span class="k">else</span> <span class="p">{</span>
+    <span class="nx">ctx</span><span class="p">.</span><span class="nx">response</span><span class="p">.</span><span class="nx">body</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">Hello World</span><span class="dl">'</span><span class="p">;</span>
+  <span class="p">}</span>
+<span class="p">})</span>
+</code></pre></div></div>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">// koa-route</span>
+<span class="kd">const</span> <span class="nx">router</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">koa-router</span><span class="dl">'</span><span class="p">);</span>
+
+<span class="nx">router</span>
+  <span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="dl">'</span><span class="s1">/</span><span class="dl">'</span><span class="p">,</span> <span class="nx">ctx</span> <span class="o">=&gt;</span> <span class="p">{</span>
+    <span class="nx">ctx</span><span class="p">.</span><span class="nx">response</span><span class="p">.</span><span class="nx">body</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">Hello World</span><span class="dl">'</span>
+  <span class="p">})</span>
+  <span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="dl">'</span><span class="s1">/about</span><span class="dl">'</span><span class="p">,</span> <span class="nx">ctx</span> <span class="o">=&gt;</span> <span class="p">{</span>
+    <span class="nx">ctx</span><span class="p">.</span><span class="nx">response</span><span class="p">.</span><span class="nx">type</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">html</span><span class="dl">'</span>
+    <span class="nx">ctx</span><span class="p">.</span><span class="nx">response</span><span class="p">.</span><span class="nx">body</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">&lt;a href="/"&gt;Index Page&lt;/a&gt;</span><span class="dl">'</span>
+  <span class="p">})</span>
+
+<span class="nx">app</span>
+  <span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="nx">router</span><span class="p">.</span><span class="nf">routes</span><span class="p">())</span>
+  <span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="nx">router</span><span class="p">.</span><span class="nf">allowedMethods</span><span class="p">())</span>
+</code></pre></div></div>
+
+<h3 id="routergetputpostpatchdeletedel--router">router.get|put|post|patch|delete|del ⇒ Router</h3>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nx">router</span>
+  <span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="dl">'</span><span class="s1">/</span><span class="dl">'</span><span class="p">,</span> <span class="nf">function </span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="nx">next</span><span class="p">)</span> <span class="p">{</span>
+    <span class="nx">ctx</span><span class="p">.</span><span class="nx">body</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">Hello World!</span><span class="dl">'</span><span class="p">;</span>
+  <span class="p">})</span>
+  <span class="p">.</span><span class="nf">post</span><span class="p">(</span><span class="dl">'</span><span class="s1">/users</span><span class="dl">'</span><span class="p">,</span> <span class="nf">function </span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="nx">next</span><span class="p">)</span> <span class="p">{</span>
+    <span class="c1">// ...</span>
+  <span class="p">})</span>
+  <span class="p">.</span><span class="nf">put</span><span class="p">(</span><span class="dl">'</span><span class="s1">/users/:id</span><span class="dl">'</span><span class="p">,</span> <span class="nf">function </span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="nx">next</span><span class="p">)</span> <span class="p">{</span>
+    <span class="c1">// ...</span>
+  <span class="p">})</span>
+  <span class="p">.</span><span class="nf">del</span><span class="p">(</span><span class="dl">'</span><span class="s1">/users/:id</span><span class="dl">'</span><span class="p">,</span> <span class="nf">function </span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="nx">next</span><span class="p">)</span> <span class="p">{</span>
+    <span class="c1">// ...</span>
+  <span class="p">})</span>
+  <span class="c1">// router.all() can be used to match against all methods</span>
+  <span class="p">.</span><span class="nf">all</span><span class="p">(</span><span class="dl">'</span><span class="s1">/users/:id</span><span class="dl">'</span><span class="p">,</span> <span class="nf">function </span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="nx">next</span><span class="p">)</span> <span class="p">{</span>
+    <span class="c1">// ...</span>
+  <span class="p">})</span>
+</code></pre></div></div>
+<h3 id="多个中间件">多个中间件</h3>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nx">router</span><span class="p">.</span><span class="nf">get</span><span class="p">(</span>
+  <span class="dl">'</span><span class="s1">/users/:id</span><span class="dl">'</span><span class="p">,</span>
+  <span class="nf">function </span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="nx">next</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">return</span> <span class="nx">User</span><span class="p">.</span><span class="nf">findOne</span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">params</span><span class="p">.</span><span class="nx">id</span><span class="p">).</span><span class="nf">then</span><span class="p">(</span><span class="kd">function</span><span class="p">(</span><span class="nx">user</span><span class="p">)</span> <span class="p">{</span>
+      <span class="nx">ctx</span><span class="p">.</span><span class="nx">user</span> <span class="o">=</span> <span class="nx">user</span><span class="p">;</span>
+      <span class="k">return</span> <span class="nf">next</span><span class="p">();</span>
+    <span class="p">});</span>
+  <span class="p">},</span>
+  <span class="nf">function </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span> <span class="p">{</span>
+    <span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">user</span><span class="p">);</span>
+    <span class="c1">// =&gt; { id: 17, name: "Alex" }</span>
+  <span class="p">}</span>
+<span class="p">)</span>
+</code></pre></div></div>
+<h3 id="嵌套路由">嵌套路由</h3>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="nx">forums</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">Router</span><span class="p">()</span>
+<span class="kd">const</span> <span class="nx">posts</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">Router</span><span class="p">()</span>
+<span class="nx">posts</span>
+  <span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="dl">'</span><span class="s1">/</span><span class="dl">'</span><span class="p">,</span> <span class="nf">function </span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="nx">next</span><span class="p">)</span> <span class="p">{</span>
+    <span class="c1">// ...</span>
+  <span class="p">})</span>
+  <span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="dl">'</span><span class="s1">/:pid</span><span class="dl">'</span><span class="p">,</span> <span class="nf">function </span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="nx">next</span><span class="p">)</span> <span class="p">{</span>
+    <span class="c1">// ...</span>
+  <span class="p">})</span>
+<span class="nx">forums</span><span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="dl">'</span><span class="s1">/forums/:fid/posts</span><span class="dl">'</span><span class="p">,</span> <span class="nx">posts</span><span class="p">.</span><span class="nf">routes</span><span class="p">(),</span> <span class="nx">posts</span><span class="p">.</span><span class="nf">allowedMethods</span><span class="p">())</span>
+
+<span class="c1">// responds to '/forums/123/posts' and '/forums/123/posts/123'</span>
+<span class="nx">app</span><span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="nx">forums</span><span class="p">.</span><span class="nf">routes</span><span class="p">())</span>
+</code></pre></div></div>
+<h3 id="路由前缀">路由前缀</h3>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="nx">router</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">Router</span><span class="p">({</span>
+  <span class="na">prefix</span><span class="p">:</span> <span class="dl">'</span><span class="s1">/users</span><span class="dl">'</span>
+<span class="p">})</span>
+
+<span class="nx">router</span><span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="dl">'</span><span class="s1">/</span><span class="dl">'</span><span class="p">,</span> <span class="p">...)</span> <span class="c1">// responds to '/users'</span>
+<span class="nx">router</span><span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="dl">'</span><span class="s1">/:id</span><span class="dl">'</span><span class="p">,</span> <span class="p">...)</span> <span class="c1">// responds to '/users/:id'</span>
+</code></pre></div></div>
+<h3 id="url参数">URL参数</h3>
+<p>命名的路由参数会被捕获，并被添加到<code class="language-plaintext highlighter-rouge">ctx.params</code>里</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nx">router</span><span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="dl">'</span><span class="s1">/:category/:title</span><span class="dl">'</span><span class="p">,</span> <span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="nx">next</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">params</span><span class="p">)</span>
+  <span class="c1">// =&gt; { category: 'programming', title: 'how-to-node' }</span>
+<span class="p">})</span>
+</code></pre></div></div>
+<p>关于<code class="language-plaintext highlighter-rouge">koa-router</code>更多介绍参阅<a href="https://www.npmjs.com/package/koa-router">koa-router</a>。</p>
+
+<h2 id="参考">参考</h2>
+<ul>
+  <li><a href="https://github.com/demopark/koa-docs-Zh-CN">koa中文文档</a></li>
+  <li><a href="http://www.ruanyifeng.com/blog/2017/08/koa.html">Koa 框架教程</a></li>
+  <li><a href="https://www.npmjs.com/package/koa-router">koa-router</a></li>
+</ul>
+
+  </div><a class="u-url" href="/backend/2018/01/08/koa.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Happy Mei</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Happy Mei</li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/happy-mei"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#github"></use></svg> <span class="username">happy-mei</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>A frontend developer&#39;s blog</p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

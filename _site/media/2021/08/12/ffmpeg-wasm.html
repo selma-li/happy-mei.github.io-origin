@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>前端webassembly+web worker视频截帧 | Happy Mei</title>
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="前端webassembly+web worker视频截帧" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="0 背景 目前在业务场景中，用户上传视频，等待视频上传成功后，后台会跑截帧服务，最后返回图片作为推荐封面，展示给用户。这个方案需要等待视频上传后，后台读取视频，再跑截帧任务，用户等待时间比较长。" />
+<meta property="og:description" content="0 背景 目前在业务场景中，用户上传视频，等待视频上传成功后，后台会跑截帧服务，最后返回图片作为推荐封面，展示给用户。这个方案需要等待视频上传后，后台读取视频，再跑截帧任务，用户等待时间比较长。" />
+<link rel="canonical" href="http://localhost:4000/media/2021/08/12/ffmpeg-wasm.html" />
+<meta property="og:url" content="http://localhost:4000/media/2021/08/12/ffmpeg-wasm.html" />
+<meta property="og:site_name" content="Happy Mei" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2021-08-12T04:35:20+12:00" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="前端webassembly+web worker视频截帧" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2021-08-12T04:35:20+12:00","datePublished":"2021-08-12T04:35:20+12:00","description":"0 背景 目前在业务场景中，用户上传视频，等待视频上传成功后，后台会跑截帧服务，最后返回图片作为推荐封面，展示给用户。这个方案需要等待视频上传后，后台读取视频，再跑截帧任务，用户等待时间比较长。","headline":"前端webassembly+web worker视频截帧","mainEntityOfPage":{"@type":"WebPage","@id":"http://localhost:4000/media/2021/08/12/ffmpeg-wasm.html"},"url":"http://localhost:4000/media/2021/08/12/ffmpeg-wasm.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/assets/main.css"><link type="application/atom+xml" rel="alternate" href="http://localhost:4000/feed.xml" title="Happy Mei" /></head>
+<body><header class="site-header" role="banner">
+
+  <div class="wrapper"><a class="site-title" rel="author" href="/">Happy Mei</a><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="/about/">About</a></div>
+      </nav></div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">前端webassembly+web worker视频截帧</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2021-08-12T04:35:20+12:00" itemprop="datePublished">Aug 12, 2021
+      </time></p>
+  </header>
+
+  <div class="post-content e-content" itemprop="articleBody">
+    <h1 id="0-背景">0 背景</h1>
+<p>目前在业务场景中，用户上传视频，等待视频上传成功后，后台会跑截帧服务，最后返回图片作为推荐封面，展示给用户。这个方案需要等待视频上传后，后台读取视频，再跑截帧任务，用户等待时间比较长。</p>
+
+<p>因此，考虑前端来做截帧，在开始上传视频的同时生成推荐封面，提升用户体验。
+<!-- more --></p>
+
+<h1 id="1-方案对比">1 方案对比</h1>
+
+<h2 id="11-canvas截帧">1.1 <code class="language-plaintext highlighter-rouge">canvas</code>截帧</h2>
+<p>利用<code class="language-plaintext highlighter-rouge">&lt;video&gt;</code>标签播放视频，再利用<code class="language-plaintext highlighter-rouge">videoObject.currentTime=seconds</code>设置到指定时刻播放，最后在<code class="language-plaintext highlighter-rouge">&lt;canvas&gt;</code>中进行绘制图片。有一个相关的<a href="https://github.com/zzarcon/video-snapshot">开源库</a>，可以体验下它的<a href="https://zzarcon.github.io/video-snapshot/">demo</a>。
+但是，<code class="language-plaintext highlighter-rouge">&lt;video&gt;</code>支持视频封装格式有限，<a href="https://developer.mozilla.org/zh-CN/docs/Web/Media/Formats/Video_codecs">只支持MP4、WebM和Ogg</a>。这与业务现网的逻辑不一致，mov、flv等格式不能上传，不能达到上线标准。
+<img src="/img/2021/08/canvas.png" alt="canvas-video" /></p>
+
+<h2 id="12-webassembly截帧">1.2 <code class="language-plaintext highlighter-rouge">Webassembly</code>截帧</h2>
+<p>使用功能强大的C/C++编写的<a href="https://ffmpeg.org/about.html">ffmpeg</a>，通过emscripten编译器打包成wasm + js的形式，再使用js实现视频截帧功能。
+兼容性方面，<code class="language-plaintext highlighter-rouge">Webassembly</code>已得到了来自各大主要浏览器但支持，只有<a href="https://caniuse.com/?search=webassembly">部分浏览器仍不支持</a>，对于不支持的浏览器采用旧方案。
+该方案在b站等平台已有相关实践，有相关的实现可以参考。最后决定使用该方案。</p>
+
+<h2 id="13-webassembly截帧的实现对比">1.3 <code class="language-plaintext highlighter-rouge">Webassembly</code>截帧的实现对比</h2>
+<h3 id="131-ffmpegwasm">1.3.1 ffmpeg.wasm</h3>
+<p>目前，已有开源库<a href="https://github.com/ffmpegwasm/ffmpeg.wasm">ffmpeg.wasm</a>。该库包括：</p>
+<ul>
+  <li><a href="https://github.com/ffmpegwasm/ffmpeg.wasm-core">@ffmpeg/core</a>：编译ffmpeg生成ffmpeg-core.wasm + js胶水代码。</li>
+  <li><a href="https://github.com/ffmpegwasm/ffmpeg.wasm">@ffmpeg/ffmpeg</a>：实现了调用上一步生成的胶水代码的部分，提供了load, run等API。同时，如果开发者对@ffmpeg/core不满意，也可以构建自定义的ffmpeg-core.wasm。</li>
+</ul>
+
+<p><img src="/img/2021/08/ffmpeg-wasm.png" alt="@ffmpeg/ffmpeg" />
+那么，能直接用吗？有这些问题还待解决：</p>
+<ul>
+  <li>浏览器兼容性：我们知道，浏览器的js线程是单线程的，并且与渲染线程互斥。为了不阻塞页面的渲染和js主线程，<code class="language-plaintext highlighter-rouge">@ffmpeg/core</code>在编译ffmpeg时，配置了<a href="https://emscripten.org/docs/porting/pthreads.html">多线程</a>，导致产生的js胶水代码中使用了<code class="language-plaintext highlighter-rouge">sharedarraybuffer</code>。<a href="https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/SharedArrayBuffer"><code class="language-plaintext highlighter-rouge">sharedarraybuffer</code></a>能满足主线程和worker之间的数据共享，也可以满足多个worker之间的数据共享，用于此场景中是很理想的。但是，因为<a href="https://meltdownattack.com/">安全问题</a>，所有主流浏览器均默认禁用，需要另外配置一些返回头部字段，而且<a href="https://caniuse.com/?search=sharedarraybuffer">支持度不太理想</a>，不能达到上线标准。
+ <img src="/img/2021/08/sharedarraybuffer.png" alt="SharedArrayBuffer" /></li>
+  <li>wasm冗余：<code class="language-plaintext highlighter-rouge">@ffmpeg/core</code>编译出来的<code class="language-plaintext highlighter-rouge">ffmpeg-core.wasm</code>几乎包括了ffmpeg的所有功能，<a href="https://unpkg.com/@ffmpeg/core@0.10.0/dist/ffmpeg-core.wasm">文件</a>大小是24MB（gzip后是8.5MB），其中很多是截帧不需要的。</li>
+</ul>
+
+<h3 id="132-其他平台的实现">1.3.2 其他平台的实现</h3>
+<p>根据业务的要求（支持的格式比较少），通过自定义编译ffmpeg，最后生成的wasm文件大小可以减少到4.7MB（gzip后可以更小）。
+但是，自己维护一份c语言的入口文件，用FFmpeg提供的内部库，实现截帧功能，然后再编译ffmpeg。
+这种方式比较考验对FFmpeg的理解，而且与ffmpeg的特定版本绑定，而随着FFmpeg的版本升级，ffmpeg的API、目录可能会有变更。再加上，随着业务发展，我们可能会用到ffmpeg更多的功能时，还需要修改这份c代码，可维护性比较低。</p>
+
+<h2 id="14-小结">1.4 小结</h2>
+<p>因此，最终采用的方案是，使用Webassembly截帧，具体实现：</p>
+<ol>
+  <li>自定义编译ffmpeg，优化wasm文件大小。</li>
+  <li>使用ffmpeg（v4.3.1）提供的fftools/ffmpeg.c入口文件，无需自己写c代码。</li>
+  <li>编译出不带<code class="language-plaintext highlighter-rouge">sharedarraybuffer</code>的ffmpeg-core.wasm+js，最后使用web worker运行截帧相关的业务代码，以防阻塞主线程。</li>
+  <li>调用编译生成的ffmpeg的js胶水代码，实现截帧功能，这部分可以使用<code class="language-plaintext highlighter-rouge">@ffmpeg/ffmpeg</code>。</li>
+</ol>
+
+<h1 id="2-自定义编译ffmpeg">2 自定义编译ffmpeg</h1>
+<h2 id="21-运行docker使用官方的emscripten环境">2.1 运行docker使用官方的emscripten环境</h2>
+<p>emscripten是一个WebAssembly编译器工具链。</p>
+
+<p>下载<a href="https://www.docker.com/get-started">Docker Desktop</a>，通过<a href="https://emscripten.org/docs/getting_started/downloads.html#using-the-docker-image">运行docker</a>的方式使用已经搭建好的Emscripten环境，避免本地开发环境的坑。
+mac的Docker Desktop老是连接不上，实测windows的ubuntu跑docker命令更稳定。</p>
+
+<p>在ffmpeg源码目录中，编写运行docker的脚本如下：</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c">#!/bin/bash</span>
+<span class="nb">set</span> <span class="nt">-euo</span> pipefail
+
+<span class="nv">EM_VERSION</span><span class="o">=</span>2.0.8
+
+docker pull emscripten/emsdk:<span class="nv">$EM_VERSION</span>
+docker run <span class="se">\</span>
+  <span class="nt">--rm</span> <span class="se">\</span>
+  <span class="nt">-v</span> <span class="nv">$PWD</span>:/src <span class="se">\ </span><span class="c"># 绑定挂载</span>
+  <span class="nt">-v</span> <span class="nv">$PWD</span>/wasm/cache:/emsdk_portable/.data/cache/wasm <span class="se">\</span>
+  emscripten/emsdk:<span class="nv">$EM_VERSION</span> <span class="se">\</span>
+  sh <span class="nt">-c</span> <span class="s1">'bash ./build.sh'</span>
+
+</code></pre></div></div>
+
+<h3 id="211-了解下emscripten原理">2.1.1 了解下emscripten原理</h3>
+<p>具体来说，就是C/C++等语言，经过 clang 前端变成 LLVM 中间代码（IR），再从LLVM IR到wasm。然后浏览器把 WebAssembly 下载下来，然后先经过 WebAssembly 模块，再到目标机器的汇编代码，再到机器码（x86/ARM等）。</p>
+
+<p><img src="/img/2021/08/emscripten.jpg" alt="img" /></p>
+
+<p>那，LLVM和Clang是什么呢？</p>
+<ul>
+  <li>LLVM，就是不同的前端后端使用统一的中间代码LLVM Intermediate Representation (LLVM IR)。</li>
+  <li>Clang是LLVM的一个子项目，基于LLVM架构的C/C++/Objective-C编译器前端。</li>
+</ul>
+
+<p><img src="/img/2021/08/llvm.jpg" alt="img" /></p>
+<blockquote>
+  <ul>
+    <li>Frontend前端：词法分析、语法分析、语义分析、生成中间代码</li>
+    <li>Optimizer优化器：中间代码优化（循环优化、删除无用代码等等）</li>
+    <li>Backend后端：生成目标代码。如目标代码是绝对指令代码（机器码），则这种目标代码可立即执行。如果目标代码是汇编指令代码，则需汇编器汇编之后（生成机器码）才能运行。</li>
+  </ul>
+</blockquote>
+
+<p>接下来是编写编译的脚本<code class="language-plaintext highlighter-rouge">build.sh</code>。</p>
+
+<h2 id="22-配置ffmpeg编译参数去掉冗余">2.2 配置ffmpeg编译参数，去掉冗余</h2>
+<p>ffmpeg是优秀的C/C++音视频处理库，可以实现视频截图。</p>
+
+<p>首先，我们要知道实现截图会涉及的库和组件。</p>
+
+<p>涉及到的库：</p>
+<ul>
+  <li>libavcodec：音视频的编码和解码。</li>
+  <li>libavformat：音视频的封装和解封装。</li>
+  <li>libavutil：包含一些公共的工具函数的使用库，包括算数运算，字符操作等。</li>
+  <li>libswscale：图像伸缩和像素格式转化。
+涉及的组件：</li>
+  <li>demuxer：对视频解封装</li>
+  <li>decoder：对视频解码</li>
+  <li>encoder：得到解码后的帧之后，输出图片编码</li>
+  <li>muxer：图片封装</li>
+</ul>
+
+<p>使用<a href="https://emscripten.org/docs/compiling/Building-Projects.html#integrating-with-a-build-system"><code class="language-plaintext highlighter-rouge">emconfigure</code></a>设置合适的环境参数，和配置FFmpeg编译参数。
+关于配置的说明文档：</p>
+<ul>
+  <li>运行<code class="language-plaintext highlighter-rouge">emconfigure ./configure --help</code> 查看所有可以用的配置。</li>
+  <li>关于FFMPEG 配置的详细说明可以点击<a href="https://cloud.tencent.com/developer/article/1393972">这里</a>查看。</li>
+</ul>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># configure FFMpeg with Emscripten</span>
+emconfigure ./configure 
+  <span class="nt">--target-os</span><span class="o">=</span>none        <span class="c"># use none to prevent any os specific configurations</span>
+  <span class="nt">--arch</span><span class="o">=</span>x86_32           <span class="c"># use x86_32 to achieve minimal architectural optimization</span>
+  <span class="nt">--enable-cross-compile</span>  <span class="c"># enable cross compile</span>
+  <span class="nt">--disable-x86asm</span>        <span class="c"># disable x86 asm</span>
+  <span class="nt">--disable-inline-asm</span>    <span class="c"># disable inline asm</span>
+  <span class="nt">--disable-stripping</span>     <span class="c"># disable stripping</span>
+  <span class="nt">--disable-programs</span>      <span class="c"># disable programs build (incl. ffplay, ffprobe &amp; ffmpeg)</span>
+  <span class="nt">--disable-doc</span>           <span class="c"># disable doc</span>
+  <span class="nt">--nm</span><span class="o">=</span><span class="s2">"llvm-nm"</span>
+  <span class="nt">--ar</span><span class="o">=</span>emar
+  <span class="nt">--ranlib</span><span class="o">=</span>emranlib
+  <span class="nt">--cc</span><span class="o">=</span>emcc
+  <span class="nt">--cxx</span><span class="o">=</span>em++
+  <span class="nt">--objcc</span><span class="o">=</span>emcc
+  <span class="nt">--dep-cc</span><span class="o">=</span>emcc
+  <span class="c"># 去掉不需要的库</span>
+  <span class="nt">--disable-avdevice</span>
+  <span class="nt">--disable-swresample</span>
+  <span class="nt">--disable-postproc</span>
+  <span class="nt">--disable-network</span>
+  <span class="nt">--disable-pthreads</span>
+  <span class="nt">--disable-w32threads</span>
+  <span class="nt">--disable-os2threads</span>
+  <span class="c"># 配置需要的解封装，编解码器等</span>
+  <span class="nt">--disable-everything</span> <span class="c"># 减少wasm体积的关键，除了以下的组件外的个别组件都disable</span>
+  <span class="nt">--enable-filters</span>
+  <span class="nt">--enable-muxer</span><span class="o">=</span>image2
+  <span class="nt">--enable-demuxer</span><span class="o">=</span>mov <span class="c"># mov,mp4,m4a,3gp,3g2,mj2</span>
+  <span class="nt">--enable-demuxer</span><span class="o">=</span>flv
+  <span class="nt">--enable-demuxer</span><span class="o">=</span>h264
+  <span class="nt">--enable-demuxer</span><span class="o">=</span>asf
+  <span class="nt">--enable-encoder</span><span class="o">=</span>mjpeg
+  <span class="nt">--enable-decoder</span><span class="o">=</span>hevc
+  <span class="nt">--enable-decoder</span><span class="o">=</span>h264
+  <span class="nt">--enable-decoder</span><span class="o">=</span>mpeg4
+  <span class="nt">--enable-protocol</span><span class="o">=</span>file
+
+<span class="c"># build dependencies</span>
+emmake make <span class="nt">-j4</span>
+</code></pre></div></div>
+
+<h2 id="24-生成jswasm">2.4 生成js+wasm</h2>
+<p>使用<code class="language-plaintext highlighter-rouge">emcc</code>将上一步 make 生成的链接代码编译为 JavaScript + WebAssembly。这里使用<code class="language-plaintext highlighter-rouge">fftools/ffmpeg.c</code>作为入口文件，不需要自己维护一份c语言入口文件。
+可通过<code class="language-plaintext highlighter-rouge">emcc --help</code>查看<a href="https://emscripten.org/docs/tools_reference/emcc.html#command-line-syntax">emcc参数选项</a>，以及通过<code class="language-plaintext highlighter-rouge">clang --help</code>查看<a href="https://linux.die.net/man/1/clang">clang参数选项</a>。</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>emcc
+  <span class="nt">-I</span><span class="nb">.</span> <span class="nt">-I</span>./fftools <span class="c"># Add directory to include search path</span>
+  <span class="nt">-Llibavcodec</span> <span class="nt">-Llibavdevice</span> <span class="nt">-Llibavfilter</span> <span class="nt">-Llibavformat</span> <span class="nt">-Llibavresample</span> <span class="nt">-Llibavutil</span> <span class="nt">-Llibpostproc</span> <span class="nt">-Llibswscale</span> <span class="nt">-Llibswresample</span> <span class="c"># Add directory to library search path</span>
+  <span class="nt">-Qunused-arguments</span> <span class="c"># Don't emit warning for unused driver arguments.</span>
+  <span class="nt">-o</span> wasm/dist/ffmpeg-core.js <span class="c"># output</span>
+  fftools/ffmpeg_opt.c fftools/ffmpeg_filter.c fftools/ffmpeg_hw.c fftools/cmdutils.c fftools/ffmpeg.c <span class="c"># input</span>
+  <span class="nt">-lavdevice</span> <span class="nt">-lavfilter</span> <span class="nt">-lavformat</span> <span class="nt">-lavcodec</span> <span class="nt">-lswresample</span> <span class="nt">-lswscale</span> <span class="nt">-lavutil</span> <span class="nt">-lm</span> <span class="c"># library</span>
+  <span class="nt">-s</span> <span class="nv">USE_SDL</span><span class="o">=</span>2 <span class="c"># use SDL2</span>
+  <span class="nt">-s</span> <span class="nv">MODULARIZE</span><span class="o">=</span>1 <span class="c"># use modularized version to be more flexible</span>
+  <span class="nt">-s</span> <span class="nv">EXPORT_NAME</span><span class="o">=</span><span class="s2">"createFFmpegCore"</span> <span class="c"># assign export name for browser</span>
+  <span class="nt">-s</span> <span class="nv">EXPORTED_FUNCTIONS</span><span class="o">=</span><span class="s2">"[_main]"</span> <span class="c"># export main and proxy_main funcs</span>
+  <span class="nt">-s</span> <span class="nv">EXTRA_EXPORTED_RUNTIME_METHODS</span><span class="o">=</span><span class="s2">"[FS, cwrap, ccall, setValue, writeAsciiToMemory]"</span> <span class="c"># export extra runtime methods</span>
+  <span class="nt">-s</span> <span class="nv">INITIAL_MEMORY</span><span class="o">=</span>33554432 <span class="c"># 33554432 bytes = 32MB</span>
+  <span class="nt">-s</span> <span class="nv">ALLOW_MEMORY_GROWTH</span><span class="o">=</span>1 <span class="c"># allows the total amount of memory used to change depending on the demands of the application</span>
+  <span class="nt">-s</span> <span class="nv">ASSERTIONS</span><span class="o">=</span>1 <span class="c"># for debug</span>
+  <span class="nt">--post-js</span> wasm/post-js.js <span class="c"># emits a file after the emitted code. use to expose exit function</span>
+  <span class="nt">-O3</span> <span class="c"># optimize code and reduce code size</span>
+</code></pre></div></div>
+
+<p>最后构建的ffmpeg-core.wasm大小为5MB，gzip后会更小。
+源码：<a href="https://github.com/seminelee/ffmpeg.wasm-core/blob/n4.3.1-wasm/build1.sh">build.sh</a></p>
+
+<p>到这里，编译ffmpeg完成了！接下来回到我们熟悉的前端领域。</p>
+
+<h1 id="3-实现截帧功能">3 实现截帧功能</h1>
+<h2 id="31-调用js胶水代码">3.1 调用js胶水代码</h2>
+<p>关于调用js胶水代码的这部分，在开源库<code class="language-plaintext highlighter-rouge">@ffmpeg/ffmpeg</code>已经实现了，我们可以简单地使用它的<a href="https://github.com/ffmpegwasm/ffmpeg.wasm/blob/master/docs/api.md">API</a>。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="p">{</span> <span class="nx">createFFmpeg</span> <span class="p">}</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">@ffmpeg/ffmpeg</span><span class="dl">'</span><span class="p">);</span>
+<span class="kd">const</span> <span class="nx">ffmpeg</span> <span class="o">=</span> <span class="nf">createFFmpeg</span><span class="p">({</span> <span class="na">log</span><span class="p">:</span> <span class="kc">true</span> <span class="p">});</span>
+
+<span class="p">(</span><span class="k">async </span><span class="p">()</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="k">await</span> <span class="nx">ffmpeg</span><span class="p">.</span><span class="nf">load</span><span class="p">();</span>
+  <span class="c1">// ... 省略获取时长duration部分</span>
+  <span class="kd">const</span> <span class="nx">frameNum</span> <span class="o">=</span> <span class="mi">8</span><span class="p">;</span>
+  <span class="kd">const</span> <span class="nx">per</span> <span class="o">=</span> <span class="nx">duration</span> <span class="o">/</span> <span class="p">(</span><span class="nx">frameNum</span> <span class="o">-</span> <span class="mi">1</span><span class="p">);</span>
+  <span class="k">for </span><span class="p">(</span><span class="kd">let</span> <span class="nx">i</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="nx">i</span> <span class="o">&lt;</span> <span class="nx">frameNum</span><span class="p">;</span> <span class="nx">i</span><span class="o">++</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">await</span> <span class="nx">ffmpeg</span><span class="p">.</span><span class="nf">run</span><span class="p">(</span><span class="dl">'</span><span class="s1">-ss</span><span class="dl">'</span><span class="p">,</span> <span class="s2">`</span><span class="p">${</span><span class="nb">Math</span><span class="p">.</span><span class="nf">floor</span><span class="p">(</span><span class="nx">per</span> <span class="o">*</span> <span class="nx">i</span><span class="p">)}</span><span class="s2">`</span><span class="p">,</span> <span class="dl">'</span><span class="s1">-i</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">example.mp4</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">-s</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">960x540</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">-f</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">image2</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">-frames</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">1</span><span class="dl">'</span><span class="p">,</span> <span class="s2">`frame-</span><span class="p">${</span><span class="nx">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">}</span><span class="s2">.jpeg`</span><span class="p">);</span>
+  <span class="p">}</span>
+<span class="p">})();</span>
+</code></pre></div></div>
+
+<p>期间，还发现了<code class="language-plaintext highlighter-rouge">-ss</code>放在<code class="language-plaintext highlighter-rouge">-i</code>前，可以截取指定时间的帧，而不用等待逐帧读取，可以提升截图速度。可查看相关<a href="https://ffmpeg.org/ffmpeg.html">API文档</a>。
+<img src="/img/2021/08/ffmpeg-api.png" alt="ffmpeg文档" /></p>
+
+<p>P.S.<code class="language-plaintext highlighter-rouge">@ffmpeg/ffmpeg</code>目前还不支持加载去掉<code class="language-plaintext highlighter-rouge">pthreads</code>的ffmpeg-core.wasm+js，也给该库提了<a href="https://github.com/ffmpegwasm/ffmpeg.wasm/pull/235">pr</a>。</p>
+
+<h3 id="311-javascript与c交换数据">3.1.1 JavaScript与C交换数据</h3>
+<p>那<code class="language-plaintext highlighter-rouge">load</code>和<code class="language-plaintext highlighter-rouge">run</code>方法具体是怎么实现的呢？
+这里要先了解的是，<a href="https://www.cntofu.com/book/150/zh/ch2-c-js/ch2-04-data-exchange.md">JavaScript与C交换数据</a>时，只能使用Number作为参数。因为从语言角度来说，JavaScript与C/C++有完全不同的数据体系，Number是二者唯一的交集，因此本质上二者相互调用时，都是在交换Number。</p>
+
+<p>因此如果参数是字符串、数组等非Number类型，则需要拆分为以下步骤：</p>
+<ul>
+  <li>使用<code class="language-plaintext highlighter-rouge">Module._malloc()</code>在<code class="language-plaintext highlighter-rouge">Module</code>堆中分配内存，获取地址ptr；</li>
+  <li>将字符串/数组等数据拷入内存的ptr处；</li>
+  <li>将ptr作为参数，调用C/C++函数进行处理；</li>
+  <li>使用<code class="language-plaintext highlighter-rouge">Module._free()</code>释放ptr。</li>
+</ul>
+
+<p>以下是<a href="https://github.com/ffmpegwasm/ffmpeg.wasm"><code class="language-plaintext highlighter-rouge">@ffmpeg/ffmpeg</code></a>的部分源码：</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="nx">createFFmpegCore</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">path/to/ffmpeg-core.js</span><span class="dl">'</span><span class="p">);</span>
+<span class="kd">let</span> <span class="nx">ffmpeg</span><span class="p">;</span>
+
+<span class="c1">// 加载</span>
+<span class="kd">const</span> <span class="nx">load</span> <span class="o">=</span> <span class="k">async </span><span class="p">()</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="nx">Core</span> <span class="o">=</span> <span class="k">await</span> <span class="nf">createFFmpegCore</span><span class="p">({</span>
+    <span class="na">print</span><span class="p">:</span> <span class="p">(</span><span class="nx">message</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{},</span>
+  <span class="p">});</span>
+  <span class="nx">ffmpeg</span> <span class="o">=</span> <span class="nx">Core</span><span class="p">.</span><span class="nf">cwrap</span><span class="p">(</span><span class="dl">'</span><span class="s1">_main</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">number</span><span class="dl">'</span><span class="p">,</span> <span class="p">[</span><span class="dl">'</span><span class="s1">number</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">number</span><span class="dl">'</span><span class="p">]);</span> <span class="c1">// cwrap调用导出的主函数</span>
+<span class="p">};</span>
+
+<span class="kd">const</span> <span class="nx">parseArgs</span>  <span class="o">=</span> <span class="p">(</span><span class="nx">Core</span><span class="p">,</span> <span class="nx">args</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="kd">const</span> <span class="nx">argsPtr</span> <span class="o">=</span> <span class="nx">Core</span><span class="p">.</span><span class="nf">_malloc</span><span class="p">(</span><span class="nx">args</span><span class="p">.</span><span class="nx">length</span> <span class="o">*</span> <span class="nb">Uint32Array</span><span class="p">.</span><span class="nx">BYTES_PER_ELEMENT</span><span class="p">);</span>
+  <span class="nx">args</span><span class="p">.</span><span class="nf">forEach</span><span class="p">((</span><span class="nx">s</span><span class="p">,</span> <span class="nx">idx</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
+    <span class="kd">const</span> <span class="nx">buf</span> <span class="o">=</span> <span class="nx">Core</span><span class="p">.</span><span class="nf">_malloc</span><span class="p">(</span><span class="nx">s</span><span class="p">.</span><span class="nx">length</span> <span class="o">+</span> <span class="mi">1</span><span class="p">);</span>
+    <span class="nx">Core</span><span class="p">.</span><span class="nf">writeAsciiToMemory</span><span class="p">(</span><span class="nx">s</span><span class="p">,</span> <span class="nx">buf</span><span class="p">);</span>
+    <span class="nx">Core</span><span class="p">.</span><span class="nf">setValue</span><span class="p">(</span><span class="nx">argsPtr</span> <span class="o">+</span> <span class="p">(</span><span class="nb">Uint32Array</span><span class="p">.</span><span class="nx">BYTES_PER_ELEMENT</span> <span class="o">*</span> <span class="nx">idx</span><span class="p">),</span> <span class="nx">buf</span><span class="p">,</span> <span class="dl">'</span><span class="s1">i32</span><span class="dl">'</span><span class="p">);</span>
+  <span class="p">});</span>
+  <span class="k">return</span> <span class="p">[</span><span class="nx">args</span><span class="p">.</span><span class="nx">length</span><span class="p">,</span> <span class="nx">argsPtr</span><span class="p">];</span> <span class="c1">// [数组的长度, 数组的ptr]</span>
+<span class="p">};</span>
+
+<span class="c1">// 执行ffmpeg命令</span>
+<span class="kd">const</span> <span class="nx">run</span> <span class="o">=</span> <span class="p">(...</span><span class="nx">_args</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="k">return</span> <span class="k">new</span> <span class="nc">Promise</span><span class="p">((</span><span class="nx">resolve</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
+    <span class="nf">ffmpeg</span><span class="p">(...</span><span class="nf">parseArgs</span><span class="p">(</span><span class="nx">Core</span><span class="p">,</span> <span class="nx">_args</span><span class="p">));</span> <span class="c1">// 传入命令参数</span>
+  <span class="p">});</span>
+<span class="p">};</span>
+
+<span class="nx">module</span><span class="p">.</span><span class="nx">exports</span> <span class="o">=</span> <span class="p">{</span>
+  <span class="nx">load</span><span class="p">,</span>
+  <span class="nx">run</span><span class="p">,</span>
+<span class="p">};</span>
+</code></pre></div></div>
+
+<h1 id="4-web-worker">4 web worker</h1>
+<p>因为在构建中没有配置<code class="language-plaintext highlighter-rouge">-s USE_PTHREADS=1 </code>，上面调用<code class="language-plaintext highlighter-rouge">ffmpeg</code>的方法会阻塞js主线程和页面的渲染。比如，在生成推荐封面的同时，无法更新上传视频的进度状态，用户点击页面上的其他按钮也无法响应等。因此，需要增加一个web worker来运行。
+<a href="https://developer.mozilla.org/zh-CN/docs/Web/API/Web_Workers_API/Using_web_workers"><code class="language-plaintext highlighter-rouge">Web Worker</code></a>是在与浏览器页面线程分开的线程上运行的脚本，可以用于从页面线程分流几乎所有繁重的处理。主线程和worker可以通过<code class="language-plaintext highlighter-rouge">postMessage()</code>方法和<code class="language-plaintext highlighter-rouge">onmessage</code>事件进行通信。</p>
+
+<p>但使用<code class="language-plaintext highlighter-rouge">postMessage()</code>方法和<code class="language-plaintext highlighter-rouge">onmessage</code>事件进行编写通信过程会使代码显得繁琐。这里推荐使用<a href="https://github.com/GoogleChromeLabs/comlink"><code class="language-plaintext highlighter-rouge">Comlink</code></a> (1.1kB)，使代码变得更友好，让通信变得无感知。</p>
+
+<p>比如截帧的通信：
+main.js</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="o">*</span> <span class="nx">as</span> <span class="nx">Comlink</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">Comlink</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">async</span> <span class="kd">function</span> <span class="nf">onFileUpload</span><span class="p">(</span><span class="nx">file</span><span class="p">)</span> <span class="p">{</span>
+  <span class="kd">const</span> <span class="nx">ffmpegWorker</span> <span class="o">=</span> <span class="nx">Comlink</span><span class="p">.</span><span class="nf">wrap</span><span class="p">(</span><span class="k">new</span> <span class="nc">Worker</span><span class="p">(</span><span class="dl">'</span><span class="s1">./worker.js</span><span class="dl">'</span><span class="p">));</span>
+  <span class="kd">const</span> <span class="nx">frameU8Arrs</span> <span class="o">=</span> <span class="k">await</span> <span class="nx">ffmpegWorker</span><span class="p">.</span><span class="nf">getFrames</span><span class="p">(</span><span class="nx">file</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div></div>
+<p>worker.js</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="o">*</span> <span class="nx">as</span> <span class="nx">Comlink</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">Comlink</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">async</span> <span class="kd">function</span> <span class="nf">getFrames</span><span class="p">(</span><span class="nx">file</span><span class="p">)</span> <span class="p">{</span>
+  <span class="c1">// ...</span>
+  <span class="c1">// 先获取时长duration等</span>
+  <span class="kd">const</span> <span class="nx">frameNum</span> <span class="o">=</span> <span class="mi">8</span><span class="p">;</span>
+  <span class="kd">const</span> <span class="nx">per</span> <span class="o">=</span> <span class="nx">duration</span> <span class="o">/</span> <span class="p">(</span><span class="nx">frameNum</span> <span class="o">-</span> <span class="mi">1</span><span class="p">);</span>
+  <span class="kd">let</span> <span class="nx">frameU8Arrs</span> <span class="o">=</span> <span class="p">[];</span>
+  <span class="k">for </span><span class="p">(</span><span class="kd">let</span> <span class="nx">i</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="nx">i</span> <span class="o">&lt;</span> <span class="nx">frameNum</span><span class="p">;</span> <span class="nx">i</span><span class="o">++</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">await</span> <span class="nx">ffmpeg</span><span class="p">.</span><span class="nf">run</span><span class="p">(</span><span class="dl">'</span><span class="s1">-ss</span><span class="dl">'</span><span class="p">,</span> <span class="s2">`</span><span class="p">${</span><span class="nb">Math</span><span class="p">.</span><span class="nf">floor</span><span class="p">(</span><span class="nx">per</span> <span class="o">*</span> <span class="nx">i</span><span class="p">)}</span><span class="s2">`</span><span class="p">,</span> <span class="dl">'</span><span class="s1">-i</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">example.mp4</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">-s</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">960x540</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">-f</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">image2</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">-frames</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">1</span><span class="dl">'</span><span class="p">,</span> <span class="s2">`frame-</span><span class="p">${</span><span class="nx">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">}</span><span class="s2">.jpeg`</span><span class="p">);</span>
+  <span class="p">}</span>
+  <span class="c1">// 从MEMFS获取图片二进制数据Uint8Array</span>
+  <span class="k">for </span><span class="p">(</span><span class="kd">let</span> <span class="nx">i</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="nx">i</span> <span class="o">&lt;</span> <span class="nx">frameNum</span><span class="p">;</span> <span class="nx">i</span><span class="o">++</span><span class="p">)</span> <span class="p">{</span>
+    <span class="kd">const</span> <span class="nx">u8arr</span> <span class="o">=</span> <span class="k">await</span> <span class="nx">ffmpeg</span><span class="p">.</span><span class="nc">FS</span><span class="p">(</span><span class="dl">'</span><span class="s1">readFile</span><span class="dl">'</span><span class="p">,</span> <span class="s2">`frame-</span><span class="p">${</span><span class="nx">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">}</span><span class="s2">.jpeg`</span><span class="p">);</span> 
+    <span class="nx">frameU8Arrs</span><span class="p">.</span><span class="nf">push</span><span class="p">(</span><span class="nx">u8arr</span><span class="p">);</span>
+    <span class="nx">ffmpeg</span><span class="p">.</span><span class="nc">FS</span><span class="p">(</span><span class="dl">'</span><span class="s1">unlink</span><span class="dl">'</span><span class="p">,</span> <span class="nx">fileName</span><span class="p">);</span>
+  <span class="p">}</span>
+  <span class="k">return</span> <span class="nx">frameU8Arrs</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="nx">Comlink</span><span class="p">.</span><span class="nf">expose</span><span class="p">({</span>
+  <span class="nx">getFrames</span><span class="p">,</span>
+<span class="p">});</span>
+</code></pre></div></div>
+<p><code class="language-plaintext highlighter-rouge">Comlink</code>是基于Es6 <code class="language-plaintext highlighter-rouge">Proxy</code>和<code class="language-plaintext highlighter-rouge">postMessage()</code>的RPC实现。例子中，<code class="language-plaintext highlighter-rouge">ffmpegWorker</code>是位于worker.js中的对象，main.js里拿到的只是<code class="language-plaintext highlighter-rouge">ffmpegWorker</code>的本体的句柄，实际上<code class="language-plaintext highlighter-rouge">ffmpegWorker.getFrames</code>等方法的执行也是在worker.js上运行的。
+唯一一个坑点是这个库的<a href="https://github.com/GoogleChromeLabs/comlink/issues/477">产出是es6代码</a>，还需要通过构建配置转为es5代码。</p>
+<h2 id="41-webpack配置">4.1 webpack配置</h2>
+<p>另外，如果你使用webpack，可能还会遇到无法加载正确的<code class="language-plaintext highlighter-rouge">worker.js</code>路径的问题。可以这样配置<a href="https://www.npmjs.com/package/worker-plugin"><code class="language-plaintext highlighter-rouge">worker-plugin</code></a>。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="nx">WorkerPlugin</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">worker-plugin</span><span class="dl">'</span><span class="p">);</span>
+<span class="kd">const</span> <span class="nx">isPub</span> <span class="o">=</span> <span class="kc">true</span><span class="p">;</span> <span class="c1">// 是否生产环境</span>
+<span class="p">{</span>
+  <span class="c1">// ...</span>
+  <span class="na">plugins</span><span class="p">:</span> <span class="p">[</span>
+    <span class="k">new</span> <span class="nc">WorkerPlugin</span><span class="p">({</span>
+      <span class="na">globalObject</span><span class="p">:</span> <span class="dl">'</span><span class="s1">this</span><span class="dl">'</span><span class="p">,</span>
+      <span class="na">filename</span><span class="p">:</span> <span class="nx">isPub</span> <span class="p">?</span> <span class="dl">'</span><span class="s1">[name].[chunkhash:9].worker.js</span><span class="dl">'</span> <span class="p">:</span> <span class="dl">'</span><span class="s1">[name].worker.js</span><span class="dl">'</span><span class="p">,</span>
+    <span class="p">}),</span>
+  <span class="p">],</span>
+<span class="p">}</span>
+</code></pre></div></div>
+
+<h1 id="5-上线效果">5 上线效果</h1>
+<p>上线后，对于支持该方案的浏览器，用户无需等待视频上传完成，即可选择、编辑视频封面。</p>
+
+<p>而且，比起在后台读取视频后截帧，前端截帧的耗时也大大缩小了。这在视频大小越大的视频越明显。</p>
+
+<h1 id="6-后续优化点">6 后续优化点</h1>
+<h2 id="61-提高浏览器支持率">6.1 提高浏览器支持率</h2>
+<p>在部分浏览器报错，之后持续优化，提高浏览器支持率。（如Safari某版本fetch wasm报错）。</p>
+<h2 id="62-减少wasm文件大小">6.2 减少wasm文件大小</h2>
+<p>wasm体积还有减少的空间。（如在编译配置中配置了<code class="language-plaintext highlighter-rouge">enable-filters</code>使用了所有的filters）。</p>
+<h2 id="63-读取视频文件优化">6.3 读取视频文件优化</h2>
+<p>因为默认使用MEMFS，会将视频文件整个存入内存中，然后处理。大的视频文件如800MB+的视频文件，在Firefox 90版本，运行任务时内存占用会接近3G，还会出现浏览器崩溃的情况。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="nx">getVideoInfo</span> <span class="o">=</span> <span class="k">async </span><span class="p">(</span><span class="nx">file</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="c1">// ...先实现fileToUint8Array方法</span>
+  <span class="kd">const</span> <span class="nx">bufferArr</span> <span class="o">=</span> <span class="k">await</span> <span class="nf">fileToUint8Array</span><span class="p">(</span><span class="nx">file</span><span class="p">);</span>
+  <span class="nx">ffmpeg</span><span class="p">.</span><span class="nc">FS</span><span class="p">(</span><span class="dl">'</span><span class="s1">writeFile</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">example.mp4</span><span class="dl">'</span><span class="p">,</span> <span class="nx">bufferArr</span><span class="p">);</span> <span class="c1">// 先保存到MEMFS</span>
+  <span class="k">await</span> <span class="nx">ffmpeg</span><span class="p">.</span><span class="nf">run</span><span class="p">(</span><span class="dl">'</span><span class="s1">-i</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">example.mp4</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">-loglevel</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">info</span><span class="dl">'</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div></div>
+<p><img src="/img/2021/08/firefox.png" alt="firefox" /></p>
+
+<p>目前想到的方案是，使用<a href="https://emscripten.org/docs/api_reference/Filesystem-API.html#filesystem-api-workerfs">WORKERFS</a>。WORKERFS运行在 Web Worker 中，提供对 woker 内部的 File 和 Blob 对象的只读访问，而无需将整个数据复制到内存中，符合我们的需求。
+ <img src="/img/2021/08/workerfs.png" alt="workerfs" /></p>
+
+<h1 id="参考">参考</h1>
+<ul>
+  <li><a href="https://jeromewu.github.io/build-ffmpeg-webassembly-version-part-2-compile-with-emscripten/">Build FFmpeg WebAssembly version (= ffmpeg.wasm): Part.2 Compile with Emscripten</a></li>
+  <li><a href="https://juejin.cn/post/6854573219454844935">前端视频帧提取 ffmpeg + Webassembly</a></li>
+</ul>
+
+  </div><a class="u-url" href="/media/2021/08/12/ffmpeg-wasm.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Happy Mei</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Happy Mei</li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/happy-mei"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#github"></use></svg> <span class="username">happy-mei</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>A frontend developer&#39;s blog</p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

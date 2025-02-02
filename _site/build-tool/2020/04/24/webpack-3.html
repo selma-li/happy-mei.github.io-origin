@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>了解webpack的基本流程和一些重要概念 | Happy Mei</title>
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="了解webpack的基本流程和一些重要概念" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="1 介绍" />
+<meta property="og:description" content="1 介绍" />
+<link rel="canonical" href="http://localhost:4000/build-tool/2020/04/24/webpack-3.html" />
+<meta property="og:url" content="http://localhost:4000/build-tool/2020/04/24/webpack-3.html" />
+<meta property="og:site_name" content="Happy Mei" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2020-04-24T08:59:57+12:00" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="了解webpack的基本流程和一些重要概念" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2020-04-24T08:59:57+12:00","datePublished":"2020-04-24T08:59:57+12:00","description":"1 介绍","headline":"了解webpack的基本流程和一些重要概念","mainEntityOfPage":{"@type":"WebPage","@id":"http://localhost:4000/build-tool/2020/04/24/webpack-3.html"},"url":"http://localhost:4000/build-tool/2020/04/24/webpack-3.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/assets/main.css"><link type="application/atom+xml" rel="alternate" href="http://localhost:4000/feed.xml" title="Happy Mei" /></head>
+<body><header class="site-header" role="banner">
+
+  <div class="wrapper"><a class="site-title" rel="author" href="/">Happy Mei</a><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="/about/">About</a></div>
+      </nav></div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">了解webpack的基本流程和一些重要概念</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2020-04-24T08:59:57+12:00" itemprop="datePublished">Apr 24, 2020
+      </time></p>
+  </header>
+
+  <div class="post-content e-content" itemprop="articleBody">
+    <h2 id="1-介绍">1 介绍</h2>
+
+<p><em>webpack</em> 是一个现代 JavaScript 应用程序的<em>静态模块打包器(module bundler)</em>。当 webpack 处理应用程序时，它会递归地构建一个<em>依赖关系图(dependency graph)</em>，其中包含应用程序需要的每个模块，然后将所有这些模块打包成一个或多个 <em>bundle</em>。
+<!-- more --></p>
+
+<p>四个<a href="https://www.webpackjs.com/concepts/"><strong>核心概念</strong></a>：</p>
+
+<ul>
+  <li>入口(entry) 
+构建其内部<em>依赖图</em>的开始</li>
+  <li>输出(output) 
+在哪里输出它所创建的 <em>bundles</em>，以及如何命名这些文件</li>
+  <li>loader 
+让 webpack 能够去处理那些非 JavaScript 文件（webpack 自身只理解 JavaScript），将文件从不同的语言（如 TypeScript）转换为 JavaScript，或将内联图像转换为 data URL。</li>
+  <li>插件(plugins) 插件可以用来处理各种各样的任务，包括：打包优化（tree-shaking）、压缩、重新定义环境中的变量。</li>
+</ul>
+
+<h2 id="2-基本流程">2 基本流程</h2>
+
+<h3 id="21-基本流程">2.1 基本流程</h3>
+
+<ol>
+  <li><code class="language-plaintext highlighter-rouge">entry-option</code> 初始化option</li>
+  <li><code class="language-plaintext highlighter-rouge">run</code> 开始编译</li>
+  <li><code class="language-plaintext highlighter-rouge">make</code> 从entry开始递归的分析依赖，对每个依赖模块进行build</li>
+  <li><code class="language-plaintext highlighter-rouge">before-resolve</code> - <code class="language-plaintext highlighter-rouge">after-resolve</code> 对其中一个模块位置进行解析</li>
+  <li><code class="language-plaintext highlighter-rouge">build-module</code> 开始构建 (build) 这个module,这里将使用文件对应的loader加载</li>
+  <li><code class="language-plaintext highlighter-rouge">normal-module-loader</code> 对用loader加载完成的module(是一段js代码)进行编译,用 <a href="https://github.com/ternjs/acorn">acorn</a> 编译,生成ast抽象语法树。</li>
+  <li><code class="language-plaintext highlighter-rouge">program</code> 开始对ast进行遍历，当遇到require等一些调用表达式时，触发<code class="language-plaintext highlighter-rouge">call require</code>事件的handler执行，收集依赖，并。如：AMDRequireDependenciesBlockParserPlugin等</li>
+  <li><code class="language-plaintext highlighter-rouge">seal</code> 所有依赖build完成，下面将开始对chunk进行优化，比如合并,抽取公共模块,加hash</li>
+  <li><code class="language-plaintext highlighter-rouge">bootstrap</code> 生成启动代码</li>
+  <li><code class="language-plaintext highlighter-rouge">emit</code> 把各个chunk输出到结果文件</li>
+</ol>
+
+<p>详细事件流可看<a href="https://juejin.im/entry/576b7aeda633bd0064065c74">webpack 源码解析</a>。</p>
+
+<h3 id="22-内部依赖图">2.2 内部依赖图</h3>
+
+<p>进入入口起点后，webpack 会找出有哪些模块和库是入口起点（直接和间接）依赖的。
+如何查找这些<code class="language-plaintext highlighter-rouge">require</code> 语句？
+用正则？如果<code class="language-plaintext highlighter-rouge">require</code>写在注释里也会匹配到；<code class="language-plaintext highlighter-rouge">require('a'+'b')</code>类似的表达式正则难以处理。
+因此，使用js代码解析工具<strong>（</strong>如<code class="language-plaintext highlighter-rouge">esprima</code>或者<code class="language-plaintext highlighter-rouge">acorn</code>，webpack<a href="https://github.com/webpack/webpack/blob/master/lib/Parser.js">Parser.js</a>用的是<a href="https://github.com/acornjs/acorn"><code class="language-plaintext highlighter-rouge">acorn</code></a>。），将JS代码转换成抽象语法树（AST），再对AST进行遍历，找出<code class="language-plaintext highlighter-rouge">require</code>表达式，收集依赖，构造依赖图。</p>
+
+<blockquote>
+  <p>js引擎也是使用js代码解析工具构建抽象语法树的，比如JavaScriptCore、V8。过程是：
+源代码=&gt;抽象语法树=&gt;字节码
+P.S. V8之前是直接转成机器码的，因为内存问题，在2019年又改成了转成字节码。</p>
+</blockquote>
+
+<p>github上找到的一个webpack伪码<a href="https://github.com/youngwind/fake-webpack/blob/1bfcd0edf1/lib/parse.js">parse.js</a></p>
+
+<h3 id="23-模块解析module-resolution">2.3 模块解析(module resolution)</h3>
+
+<p>resolver 是一个库(library)，用于帮助找到模块的绝对路径。
+resolver 帮助 webpack 找到 bundle 中需要引入的模块代码，这些代码在包含在每个 <code class="language-plaintext highlighter-rouge">require</code> 语句中。 
+当打包模块时，<code class="language-plaintext highlighter-rouge">webpack</code> 使用 <a href="https://github.com/webpack/enhanced-resolve">enhanced-resolve</a> 来解析文件路径（绝对路径/相对路径/模块路径）。</p>
+
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="nx">resolve</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">"</span><span class="s2">enhanced-resolve</span><span class="dl">"</span><span class="p">);</span>
+
+<span class="nf">resolve</span><span class="p">(</span><span class="dl">"</span><span class="s2">/some/path/to/folder</span><span class="dl">"</span><span class="p">,</span> <span class="dl">"</span><span class="s2">module/dir</span><span class="dl">"</span><span class="p">,</span> <span class="p">(</span><span class="nx">err</span><span class="p">,</span> <span class="nx">result</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
+	<span class="nx">result</span><span class="p">;</span> <span class="c1">// === "/some/path/node_modules/module/dir/index.js"</span>
+<span class="p">});</span>
+</code></pre></div></div>
+
+<ul>
+  <li>相对路径
+    <div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="dl">'</span><span class="s1">../src/file1</span><span class="dl">'</span>
+</code></pre></div>    </div>
+    <p>在这种情况下，使用 <code class="language-plaintext highlighter-rouge">import</code> 或 <code class="language-plaintext highlighter-rouge">require</code> 的资源文件所在的目录，被认为是上下文目录(context directory)。在 <code class="language-plaintext highlighter-rouge">import/require</code> 中给定的相对路径，会拼接此上下文路径(context path)，以产生模块的绝对路径。</p>
+  </li>
+  <li>模块路径
+    <div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="dl">'</span><span class="s1">module</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">import</span> <span class="dl">'</span><span class="s1">module/lib/file</span><span class="dl">'</span><span class="p">;</span>
+</code></pre></div>    </div>
+    <p>模块将在 <a href="https://webpack.docschina.org/configuration/resolve/#resolve-modules"><code class="language-plaintext highlighter-rouge">resolve.modules</code></a> 中指定的所有目录内搜索。 你可以替换初始模块路径，此替换路径通过使用 <a href="https://webpack.docschina.org/configuration/resolve/#resolve-alias"><code class="language-plaintext highlighter-rouge">resolve.alias</code></a> 配置选项来创建一个别名。</p>
+  </li>
+</ul>
+
+<h2 id="2-manifest">2 manifest</h2>
+<p>在使用 webpack 构建的典型应用程序或站点中，有三种主要的代码类型：</p>
+
+<ul>
+  <li>你或你的团队编写的源码。</li>
+  <li>你的源码会依赖的任何第三方的 library 或 “vendor” 代码。</li>
+  <li>webpack 的 runtime 和 manifest，管理所有模块的交互。</li>
+</ul>
+
+<p>使用<code class="language-plaintext highlighter-rouge">CommonsChunkPlugin</code>可以分离vender和manifest，以充分利用缓存。</p>
+
+<h3 id="21-runtime">2.1 Runtime</h3>
+<p>runtime，以及伴随的 manifest 数据，主要是指：在浏览器运行时，webpack 用来连接模块化的应用程序的所有代码。runtime 包含：在模块交互时，连接模块所需的加载和解析逻辑。包括浏览器中的已加载模块的连接，以及懒加载模块的执行逻辑。</p>
+
+<p>实现加载和解析模块，主要是实现 <code class="language-plaintext highlighter-rouge">__webpack_require__</code>方法。<code class="language-plaintext highlighter-rouge">__webpack_require__</code>可以理解成webpack参考Nodejs实现的<code class="language-plaintext highlighter-rouge">require</code>方法，以使用 CommonJS模块。</p>
+
+<h3 id="22-manifest">2.2 Manifest</h3>
+<p>当编译器(compiler)开始执行、解析和映射应用程序时，它会保留所有模块的详细要点。这个数据集合称为 “Manifest”。</p>
+
+<p>当完成打包并发送到浏览器时，会在运行时通过 Manifest 来解析和加载模块。无论你选择哪种模块语法（es6/CommonJS），那些 import 或 require 语句现在都已经转换为 <strong>webpack_require</strong> 方法，此方法指向模块标识符(module identifier)。通过使用 manifest 中的数据，runtime 将能够查询模块标识符，检索出背后对应的模块。</p>
+
+<p>比如，在一个SPA应用中，点击一个链接，跳转到另一个路由，你会发现浏览器自动下载这个模块对应的chunk文件。这些文件就是通过使用manifest中的数据得知的。</p>
+
+<h2 id="3-模块热替换hot-module-replacement">3 模块热替换(hot module replacement)</h2>
+
+<h3 id="31-概念">3.1 概念</h3>
+
+<p><a href="https://www.webpackjs.com/concepts/hot-module-replacement/">模块热替换</a>(HMR - Hot Module Replacement)功能会在应用程序运行过程中替换、添加或删除<a href="https://www.webpackjs.com/concepts/modules/">模块</a>，而无需重新加载整个页面（区别于live reload）。主要是通过以下几种方式，来显著加快开发速度：</p>
+
+<ul>
+  <li>保留在完全重新加载页面时丢失的应用程序状态。</li>
+  <li>只更新变更内容，以节省宝贵的开发时间。</li>
+  <li>调整样式更加快速 - 几乎相当于在浏览器调试器中更改样式。</li>
+</ul>
+
+<h3 id="32-基本流程">3.2 基本流程</h3>
+<p><img src="https://user-gold-cdn.xitu.io/2019/9/2/16cf203824359397?imageView2/0/w/1280/h/960/format/webp/ignore-error/1" alt="" />
+主要过程如下：</p>
+<ol>
+  <li><code class="language-plaintext highlighter-rouge">webpack-dev-server</code>启动本地服务，和客户端使用websocket实现长连接，客户端请求初始资源。</li>
+  <li><code class="language-plaintext highlighter-rouge">webpack-dev-server</code>监听代码文件变化，当开发者修改了代码并保存，webpack会重新编译，生成新文件包括：
+    <ul>
+      <li>hash值</li>
+      <li>更新后的 <a href="https://www.webpackjs.com/concepts/manifest">manifest</a>(JSON)。manifest 包括新的编译 hash 和所有的待更新 chunk 目录。</li>
+      <li>一个或多个更新后的 chunk (JavaScript)。</li>
+    </ul>
+  </li>
+  <li>服务端通过websocket向客户端推送当前编译的hash戳。</li>
+  <li>客户端的websocket监听到有文件改动推送过来的hash戳，会和上一次对比。一致则走缓存，不一致则判断是否支持热更新，如果支持的话发射webpackHotUpdate事件，如果不支持则直接刷新浏览器。</li>
+  <li>webpack相关模块会监听webpackHotUpdate事件，调用module.hot.check方法。HMR runtime请求Manifest和chunk文件。</li>
+  <li>HMR runtime调用hotAddUpdateChunk动态更新模块代码，然后调用hotApply方法进行热更新。</li>
+</ol>
+
+<blockquote>
+  <p>webpack-dev-server是一个小型的Node.js Express服务器，它使用webpack-dev-middleware来服务于webpack的包。在实际操作中，它将在localhost:8080(或其他端口)启动一个express静态资源web服务器，并且以监听模式自动运行webpack，并通过socket.io服务实时监听资源的变化并自动刷新页面（热更新）。
+在开发过程中，可以将 HMR 作为 LiveReload 的替代。webpack-dev-server 支持 hot 模式，在试图重新加载整个页面之前，热模式会尝试使用 HMR 来更新。</p>
+</blockquote>
+
+<h2 id="4-代码分割">4 代码分割</h2>
+
+<p>常用的代码分离方法有三种：</p>
+
+<ul>
+  <li>入口起点：使用 entry 配置手动地分离代码。</li>
+  <li>防止重复：使用<code class="language-plaintext highlighter-rouge">CommonsChunkPlugin</code>去重和分离 chunk。
+<code class="language-plaintext highlighter-rouge">optimization.splitChunks.maxSize</code>配置可以解决某个chunk特别大的问题。
+    <blockquote>
+      <p><code class="language-plaintext highlighter-rouge">CommonsChunkPlugin</code>用于避免它们之间重复的依赖关系，但是无法进行进一步的优化。从webpack v4开始，<code class="language-plaintext highlighter-rouge">CommonsChunkPlugin</code>被删除，转而使用了optimization.splitChunks。</p>
+    </blockquote>
+  </li>
+  <li>动态导入：通过模块中的内联函数调用来分离代码。(使用<code class="language-plaintext highlighter-rouge">react-loadable</code> 动态加载组件实现组件懒加载）</li>
+</ul>
+
+<h3 id="41-dllplugin和external插件">4.1 dllPlugin和external插件</h3>
+
+<p>webpack中<a href="https://www.webpackjs.com/plugins/dll-plugin/"><code class="language-plaintext highlighter-rouge">DllPlugin</code></a>和<a href="https://www.webpackjs.com/configuration/externals/"><code class="language-plaintext highlighter-rouge">externals</code></a>在本质上其实是解决的同一个问题：避免将某些外部依赖库打包进我们的业务代码，而是在运行时提供这些依赖。</p>
+
+<p>DllPlugin</p>
+
+<ul>
+  <li>符合前端模块化的要求</li>
+  <li>webpack配置上稍微复杂一些，需要预打包所需的dll资源，并在构建时配置相应的plugin</li>
+  <li>使用dll的前提是，这些外部依赖一般不需要发生变更。所以，如果某天发生了变更，那就需要将项目重新构建，比较麻烦。</li>
+  <li>注意<code class="language-plaintext highlighter-rouge">manifest.json</code>命名冲突</li>
+</ul>
+
+<p>external</p>
+
+<ul>
+  <li>不太符合前端的模块化思想，所需要的外部库需要在浏览器全局环境下可访问</li>
+  <li>外部库升级的话，如果兼容之前的API，不需要项目重新构建，只需要更新链接</li>
+  <li>webpack配置上稍微简单些，但是同样需要将所需的外部库打包为所需要的格式，并在运行态下引用（如果module有提供cdn地址可以直接使用）</li>
+</ul>
+
+<h2 id="5-tree-shaking">5 tree shaking</h2>
+
+<p><a href="https://www.webpackjs.com/guides/tree-shaking/"><em>tree shaking</em></a> 是一个术语，通常用于描述移除 JavaScript 上下文中的未引用代码(dead-code)。它依赖于 ES2015 模块系统中的<a href="http://exploringjs.com/es6/ch_modules.html#static-module-structure">静态结构特性</a>，例如 <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/import"><code class="language-plaintext highlighter-rouge">import</code></a> 和 <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/export"><code class="language-plaintext highlighter-rouge">export</code></a>。</p>
+
+<p>新的 webpack 4 正式版本，扩展了这个检测能力，通过 <code class="language-plaintext highlighter-rouge">package.json</code> 的 <code class="language-plaintext highlighter-rouge">"sideEffects"</code> 属性作为标记，向 compiler 提供提示，表明项目中的哪些文件是 “pure(纯的 ES2015 模块)”，由此可以安全地删除文件中未使用的部分。</p>
+
+<p>要使用tree-shaking，需要做到以下：</p>
+
+<ul>
+  <li>使用 ES2015 模块语法（即 <code class="language-plaintext highlighter-rouge">import</code> 和 <code class="language-plaintext highlighter-rouge">export</code>）。</li>
+  <li>确保没有 compiler 将 ES2015 模块语法转换为 CommonJS 模块（这也是流行的 Babel preset 中 @babel/preset-env 的默认行为 - 更多详细信息请查看 <a href="https://babel.docschina.org/docs/en/babel-preset-env#modules">文档</a>）。</li>
+  <li>在项目 <code class="language-plaintext highlighter-rouge">package.json</code> 文件中，添加一个 “sideEffects” 属性。
+如果所有代码都不包含副作用，我们就可以简单地将该属性标记为 <code class="language-plaintext highlighter-rouge">false</code>。如果有则可以提供一个数组，如antd的package.json
+    <div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="w">
+  </span><span class="err">//</span><span class="w"> </span><span class="err">...</span><span class="w">
+  </span><span class="nl">"sideEffects"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+    </span><span class="s2">"dist/*"</span><span class="p">,</span><span class="w">
+    </span><span class="s2">"es/**/style/*"</span><span class="p">,</span><span class="w">
+    </span><span class="s2">"lib/**/style/*"</span><span class="p">,</span><span class="w">
+    </span><span class="s2">"*.less"</span><span class="w">
+  </span><span class="p">],</span><span class="w">
+  </span><span class="err">//</span><span class="w"> </span><span class="err">...</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div>    </div>
+
+    <blockquote>
+      <p>「副作用」的定义是，在导入时会执行特殊行为的代码，而不是仅仅暴露一个 export 或多个 export。举例说明，例如 polyfill，它影响全局作用域，并且通常不提供 export。</p>
+    </blockquote>
+  </li>
+  <li>通过将 <code class="language-plaintext highlighter-rouge">mode</code> 选项设置为 <a href="https://webpack.docschina.org/concepts/mode/#mode-production"><code class="language-plaintext highlighter-rouge">production</code></a>，启用 minification(代码压缩) 和 tree shaking。</li>
+</ul>
+
+<h2 id="6-优化策略">6 优化策略</h2>
+
+<p>webpack可以做到的：</p>
+<ul>
+  <li>代码压缩（uglify）</li>
+  <li>code splitting（分入口多页应用、splitChunks防止重复、动态导入）</li>
+  <li>tree shaking</li>
+  <li>将不常更新的模块单独打包（dllPlugin），或者放到cdn（externals）</li>
+</ul>
+
+<p>其他方法：</p>
+<ul>
+  <li>代码优化：<code class="language-plaintext highlighter-rouge">&lt;link&gt;</code>样式文件放在头部，<code class="language-plaintext highlighter-rouge">&lt;script&gt;</code>放在&lt;body&gt;底部等</li>
+  <li>减少请求、合并请求</li>
+  <li>Nginx配置gzip</li>
+  <li>SSR（服务端渲染）</li>
+</ul>
+
+<h2 id="7-参考">7 参考</h2>
+<ul>
+  <li><a href="https://www.webpackjs.com/concepts/">概念 ｜ webpack 中文网</a></li>
+  <li><a href="https://juejin.im/entry/576b7aeda633bd0064065c74">webpack 源码解析</a></li>
+  <li><a href="https://juejin.im/post/5d6d0ee5f265da03f66ddba9">搞懂webpack热更新原理</a></li>
+</ul>
+
+  </div><a class="u-url" href="/build-tool/2020/04/24/webpack-3.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Happy Mei</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Happy Mei</li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/happy-mei"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#github"></use></svg> <span class="username">happy-mei</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>A frontend developer&#39;s blog</p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

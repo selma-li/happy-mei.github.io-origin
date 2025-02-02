@@ -1,0 +1,165 @@
+<h1 id="前言">前言</h1>
+<p>这篇文章主要记录直播DEMO的实现，主要通过RTMP推流，通过HTTP-FLV拉流，并在页面中播放。</p>
+
+<!-- more -->
+
+<p>同系列文章：</p>
+<ol>
+  <li><a href="http://seminelee.com/2021/03/01/video-1/">视频直播知识之一：数据的采集和编码</a></li>
+  <li><a href="http://seminelee.com/2021/05/07/video-2/">视频直播知识之二：推流、拉流和服务端处理</a></li>
+  <li><a href="http://seminelee.com/2021/05/30/video-3/">视频直播知识之三：播放端播放</a></li>
+  <li><a href="http://seminelee.com/2021/06/20/video-4/">视频直播知识之四：直播DEMO——RTMP推流和HTTP-FLV拉流</a></li>
+</ol>
+
+<h1 id="1-搭建流媒体服务器">1 搭建流媒体服务器</h1>
+<p>安装添加RTMP和HTTP-FLV模块的Nginx，并进行配置。
+如果已安装过nginx，可以跳过安装步骤，直接添加模块，这里不再赘述。</p>
+<h2 id="11-安装nginx">1.1 安装Nginx</h2>
+<p>以CentOS系统为例：
+首先更新CentOS系统</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>yum update
+</code></pre></div></div>
+<p>安装编译nginx所需的开发包</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>yum <span class="nb">install </span>gcc
+yum <span class="nb">install </span>pcre pcre-devel
+yum <span class="nb">install </span>openssl openssl-devel
+yum <span class="nb">install </span>wget unzip
+</code></pre></div></div>
+<p>下载<code class="language-plaintext highlighter-rouge">nginx</code>和<code class="language-plaintext highlighter-rouge">nginx-http-flv-module</code>（也可以用<code class="language-plaintext highlighter-rouge">git clone</code>）。<code class="language-plaintext highlighter-rouge">nginx-http-flv-module</code>基于<code class="language-plaintext highlighter-rouge">nginx-rtmp-module</code>，所以不用再单独安装<code class="language-plaintext highlighter-rouge">nginx-rtmp-module</code>。</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>wget http://nginx.org/download/nginx-1.20.1.tar.gz <span class="c"># 可到http://nginx.org/download/查看stable版本</span>
+wget https://github.com/winshining/nginx-http-flv-module/archive/refs/heads/master.zip
+<span class="nb">tar</span> <span class="nt">-zxvf</span> nginx-1.20.1.tar.gz
+unzip master.zip
+</code></pre></div></div>
+<p>添加模块，编译和安装nginx。</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">cd </span>nginx-1.20.1
+./configure <span class="nt">--with-http_ssl_module</span> <span class="nt">--with-http_secure_link_module</span> <span class="nt">--add-module</span><span class="o">=</span>../nginx-http-flv-module-master
+make
+<span class="nb">sudo </span>make <span class="nb">install</span>
+</code></pre></div></div>
+<p><code class="language-plaintext highlighter-rouge">make install</code>后，nginx默认会安装在<code class="language-plaintext highlighter-rouge">/usr/local/nginx/</code>目录下。</p>
+<h2 id="12-nginx配置">1.2 Nginx配置</h2>
+<p>在<code class="language-plaintext highlighter-rouge">/usr/local/nginx/conf/nginx.conf</code>中，添加相关的配置。</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>http <span class="o">{</span>
+    server <span class="o">{</span>
+        listen 80<span class="p">;</span>
+        location /flv <span class="o">{</span>
+            flv_live on<span class="p">;</span> <span class="c">#打开 HTTP 播放 FLV 直播流功能</span>
+            chunked_transfer_encoding on<span class="p">;</span> <span class="c">#支持 'Transfer-Encoding: chunked' 方式回复</span>
+
+            add_header <span class="s1">'Access-Control-Allow-Origin'</span> <span class="s1">'*'</span><span class="p">;</span> <span class="c">#添加额外的 HTTP 头</span>
+            add_header <span class="s1">'Access-Control-Allow-Credentials'</span> <span class="s1">'true'</span><span class="p">;</span> <span class="c">#添加额外的 HTTP 头</span>
+        <span class="o">}</span>
+    <span class="o">}</span>
+<span class="o">}</span>
+rtmp_auto_push on<span class="p">;</span>
+rtmp <span class="o">{</span>
+    server <span class="o">{</span>
+        listen 1935<span class="p">;</span>
+        notify_method get<span class="p">;</span>
+        access_log  /var/log/nginx/access.log<span class="p">;</span>
+        chunk_size 4096<span class="p">;</span>
+        application live <span class="o">{</span>
+            <span class="c"># 开启直播模式</span>
+            live on<span class="p">;</span>
+            <span class="c"># 允许从任何源push流</span>
+            allow publish all<span class="p">;</span>
+            <span class="c"># 允许从任何地方来播放流</span>
+            allow play all<span class="p">;</span>
+            <span class="c"># 20秒内没有push，就断开链接。</span>
+            drop_idle_publisher 20s<span class="p">;</span>
+        <span class="o">}</span>
+    <span class="o">}</span>
+<span class="o">}</span>
+</code></pre></div></div>
+<ul>
+  <li>rtmp推流地址：
+ <code class="language-plaintext highlighter-rouge">rtmp://example.com[:port]/appname/streamname</code></li>
+  <li>http-flv拉流播放地址：
+ <code class="language-plaintext highlighter-rouge">http://example.com[:port]/dir?[port=xxx&amp;]app=appname&amp;stream=streamname</code></li>
+</ul>
+
+<p>更多配置可以参考<a href="https://github.com/winshining/nginx-http-flv-module/blob/master/README.CN.md">nginx-http-flv-module README</a>。
+检查配置，重启nginx。</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>/usr/local/nginx/sbin/nginx <span class="nt">-t</span>
+systemctl reload nginx
+</code></pre></div></div>
+
+<h2 id="13-试验">1.3 试验</h2>
+<p>可以在本地<a href="http://ffmpeg.org/download.html#build-linux">下载安装ffmpeg</a>ffmpeg后，读取一个mp4文件，推流到上面搭建的直播服务，来进行试验。
+命令如下，<code class="language-plaintext highlighter-rouge">test.mp4</code>就是你本地的视频文件名称，<code class="language-plaintext highlighter-rouge">live</code>是前面配置的application名称，<code class="language-plaintext highlighter-rouge">test</code>就是自定义的流名称。</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ffmpeg <span class="nt">-re</span> <span class="nt">-i</span> test.mp4 <span class="nt">-c</span> copy <span class="nt">-f</span> flv <span class="s2">"rtmp://example.com[:port]/live/test"</span>
+</code></pre></div></div>
+<p>看到如下的信息即开始推流了。
+<img src="/img/2021/06/ffmpeg-push.png" alt="播放流程" />
+可以执行<code class="language-plaintext highlighter-rouge">ffplay</code>命令在本地观看正在直播的视频。</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ffplay <span class="s2">"rtmp://example.com[:port]/live/test"</span>
+</code></pre></div></div>
+
+<h1 id="2-数据采集和推流">2 数据采集和推流</h1>
+<p>以windows为例，首先查询本机的音视频采集设备：</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ffmpeg <span class="nt">-list_devices</span> <span class="nb">true</span> <span class="nt">-f</span> dshow <span class="nt">-i</span> dummy
+</code></pre></div></div>
+<p>推流摄像头和麦克风内容，<code class="language-plaintext highlighter-rouge">USB2.0 PC CAMERA</code>和<code class="language-plaintext highlighter-rouge">麦克风 (USB2.0 MIC)</code>是上面查询的结果。</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ffmpeg <span class="nt">-f</span> dshow <span class="nt">-i</span> <span class="nv">video</span><span class="o">=</span><span class="s2">"USB2.0 PC CAMERA"</span>:audio<span class="o">=</span><span class="s2">"麦克风 (USB2.0 MIC)"</span> <span class="nt">-vcodec</span> libx264 <span class="nt">-acodec</span> aac <span class="nt">-f</span> flv <span class="s2">"rtmp://example.com[:port]/live/test"</span>
+</code></pre></div></div>
+<p>更多命令可以查看<a href="http://ffmpeg.org/ffmpeg.html">ffmpeg的文档</a>。</p>
+
+<h1 id="3-拉流">3 拉流</h1>
+<p>开发前端页面，借助<a href="https://github.com/bilibili/flv.js">flv.js</a>拉流。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="nx">React</span><span class="p">,</span> <span class="p">{</span> <span class="nx">createRef</span><span class="p">,</span> <span class="nx">RefObject</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">react</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">import</span> <span class="nx">flvjs</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">flv.js/dist/flv.js</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">import</span> <span class="dl">'</span><span class="s1">./index.css</span><span class="dl">'</span><span class="p">;</span>
+
+<span class="kr">interface</span> <span class="nx">IProps</span> <span class="p">{</span>
+<span class="p">}</span>
+
+<span class="kr">interface</span> <span class="nx">IState</span> <span class="p">{</span>
+<span class="p">}</span>
+
+<span class="kd">class</span> <span class="nc">Live</span> <span class="kd">extends</span> <span class="nc">React</span><span class="p">.</span><span class="nx">Component</span><span class="o">&lt;</span><span class="nx">IProps</span><span class="p">,</span> <span class="nx">IState</span><span class="o">&gt;</span> <span class="p">{</span>
+
+  <span class="nf">constructor</span><span class="p">(</span><span class="na">props</span><span class="p">:</span> <span class="nx">IProps</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">super</span><span class="p">(</span><span class="nx">props</span><span class="p">);</span>
+    <span class="k">this</span><span class="p">.</span><span class="nx">state</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="p">};</span>
+  <span class="p">}</span>
+
+  <span class="nx">_videoRef</span> <span class="o">=</span> <span class="p">(</span><span class="nf">createRef</span><span class="p">()</span> <span class="nx">as</span> <span class="nx">RefObject</span><span class="o">&lt;</span><span class="nx">HTMLVideoElement</span><span class="o">&gt;</span><span class="p">);</span>
+
+  <span class="nf">componentDidMount</span><span class="p">()</span> <span class="p">{</span>
+    <span class="k">if </span><span class="p">(</span><span class="nx">flvjs</span><span class="p">.</span><span class="nf">isSupported</span><span class="p">())</span> <span class="p">{</span>
+      <span class="kd">const</span> <span class="nx">videoElement</span> <span class="o">=</span> <span class="k">this</span><span class="p">.</span><span class="nx">_videoRef</span><span class="p">.</span><span class="nx">current</span><span class="p">;</span>
+      <span class="k">try</span> <span class="p">{</span>
+        <span class="kd">const</span> <span class="nx">flvPlayer</span> <span class="o">=</span> <span class="nx">flvjs</span><span class="p">.</span><span class="nf">createPlayer</span><span class="p">({</span>
+          <span class="na">type</span><span class="p">:</span> <span class="dl">'</span><span class="s1">flv</span><span class="dl">'</span><span class="p">,</span>
+          <span class="na">url</span><span class="p">:</span> <span class="dl">'</span><span class="s1">https://example.com[:port]/flv?app=live&amp;stream=test</span><span class="dl">'</span>
+        <span class="p">});</span>
+        <span class="nx">flvPlayer</span><span class="p">.</span><span class="nf">attachMediaElement</span><span class="p">(</span><span class="nx">videoElement</span><span class="p">);</span>
+        <span class="nx">flvPlayer</span><span class="p">.</span><span class="nf">load</span><span class="p">();</span>
+        <span class="nx">flvPlayer</span><span class="p">.</span><span class="nf">play</span><span class="p">();</span>
+      <span class="p">}</span> <span class="k">catch </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span> <span class="p">{</span>
+        <span class="nx">console</span><span class="p">.</span><span class="nf">error</span><span class="p">(</span><span class="nx">e</span><span class="p">);</span>
+      <span class="p">}</span>
+    <span class="p">}</span>
+  <span class="p">}</span>
+
+  <span class="nf">render</span><span class="p">()</span> <span class="p">{</span>
+    <span class="k">return </span><span class="p">(</span>
+      <span class="o">&lt;</span><span class="nx">div</span><span class="o">&gt;</span>
+        <span class="o">&lt;</span><span class="nx">video</span> <span class="nx">ref</span><span class="o">=</span><span class="p">{</span><span class="k">this</span><span class="p">.</span><span class="nx">_videoRef</span><span class="p">}</span> <span class="nx">className</span><span class="o">=</span><span class="dl">"</span><span class="s2">video</span><span class="dl">"</span> <span class="nx">controls</span><span class="o">=</span><span class="p">{</span><span class="kc">true</span><span class="p">}</span> <span class="nx">muted</span><span class="o">=</span><span class="p">{</span><span class="kc">true</span><span class="p">}</span><span class="o">&gt;&lt;</span><span class="sr">/video</span><span class="err">&gt;
+</span>      <span class="o">&lt;</span><span class="sr">/div</span><span class="err">&gt;
+</span>    <span class="p">);</span>
+  <span class="p">}</span>
+
+<span class="p">}</span>
+
+<span class="k">export</span> <span class="k">default</span> <span class="nx">Live</span><span class="p">;</span>
+</code></pre></div></div>
+<p>效果如下：
+<img src="/img/2021/06/live.png" alt="直播demo" /></p>
+
+<h1 id="参考">参考</h1>
+<ul>
+  <li><a href="https://www.jibing57.com/2020/07/29/how-to-setup-nginx-rtmp-on-centos-7/">CentOS 7中搭建基础的Nginx RMPT服务器</a></li>
+</ul>

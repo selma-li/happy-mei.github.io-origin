@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>密码登录实现与https基本原理 | Happy Mei</title>
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="密码登录实现与https基本原理" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="本文将详细描述实现密码登录中所用到的加密传输、加密存储及设置Cookie的相关知识点。 1 加密传输 1.1 http（超文本传输协议）明文传输 http的缺点： 通信使用明文会被窃听 不验证通信方的身份 无法证明报文完整性，可能已被篡改（中间人攻击，MITM）" />
+<meta property="og:description" content="本文将详细描述实现密码登录中所用到的加密传输、加密存储及设置Cookie的相关知识点。 1 加密传输 1.1 http（超文本传输协议）明文传输 http的缺点： 通信使用明文会被窃听 不验证通信方的身份 无法证明报文完整性，可能已被篡改（中间人攻击，MITM）" />
+<link rel="canonical" href="http://localhost:4000/cyber/2019/10/15/https.html" />
+<meta property="og:url" content="http://localhost:4000/cyber/2019/10/15/https.html" />
+<meta property="og:site_name" content="Happy Mei" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2019-10-15T10:27:48+13:00" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="密码登录实现与https基本原理" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2019-10-15T10:27:48+13:00","datePublished":"2019-10-15T10:27:48+13:00","description":"本文将详细描述实现密码登录中所用到的加密传输、加密存储及设置Cookie的相关知识点。 1 加密传输 1.1 http（超文本传输协议）明文传输 http的缺点： 通信使用明文会被窃听 不验证通信方的身份 无法证明报文完整性，可能已被篡改（中间人攻击，MITM）","headline":"密码登录实现与https基本原理","mainEntityOfPage":{"@type":"WebPage","@id":"http://localhost:4000/cyber/2019/10/15/https.html"},"url":"http://localhost:4000/cyber/2019/10/15/https.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/assets/main.css"><link type="application/atom+xml" rel="alternate" href="http://localhost:4000/feed.xml" title="Happy Mei" /></head>
+<body><header class="site-header" role="banner">
+
+  <div class="wrapper"><a class="site-title" rel="author" href="/">Happy Mei</a><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="/about/">About</a></div>
+      </nav></div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">密码登录实现与https基本原理</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2019-10-15T10:27:48+13:00" itemprop="datePublished">Oct 15, 2019
+      </time></p>
+  </header>
+
+  <div class="post-content e-content" itemprop="articleBody">
+    <p>本文将详细描述实现密码登录中所用到的加密传输、加密存储及设置Cookie的相关知识点。
+<!-- more --></p>
+<h2 id="1-加密传输">1 加密传输</h2>
+<h3 id="11-http超文本传输协议明文传输">1.1 http（超文本传输协议）明文传输</h3>
+<p>http的缺点：</p>
+<ul>
+  <li>通信使用明文会被窃听</li>
+  <li>不验证通信方的身份</li>
+  <li>无法证明报文完整性，可能已被篡改（中间人攻击，MITM）</li>
+</ul>
+
+<p><img src="/img/2019/10/https-1.png" alt="http明文传输" /></p>
+
+<blockquote>
+  <p><a href="https://baike.baidu.com/item/%E4%B8%AD%E9%97%B4%E4%BA%BA%E6%94%BB%E5%87%BB">中间人攻击</a>（Man-in-the-MiddleAttack，简称“MITM攻击”）是一种“间接”的入侵攻击，这种攻击模式是通过各种技术手段将受入侵者控制的一台计算机虚拟放置在网络连接中的两台通信计算机之间，这台计算机就称为“中间人”。
+攻击方式：DNS欺骗（通过入侵DNS服务器、控制路由器等方法）、不可靠的代理服务器等</p>
+</blockquote>
+
+<h3 id="12-对称加密">1.2 对称加密</h3>
+<p>既然明文传输不安全，我们就使用对称加密的方式进行加密传输。对称加密即使用相同的密钥S加密和解密。
+<img src="/img/2019/10/https-2.png" alt="对称加密" /></p>
+
+<p>但是，密钥如果固定，客户端一旦泄漏密钥，则能用密钥解密。因此需要生成随机密钥。但怎么才能安全地告知对方密钥呢？
+如果由服务器端直接告诉客户端该使用哪个密钥，密钥容易泄露，不能保证安全
+<img src="/img/2019/10/https-3.jpg" alt="对称加密" /></p>
+
+<h3 id="13-非对称加密对称加密">1.3 非对称加密+对称加密</h3>
+<p>如何对协商过程进行加密？
+密码学领域中，有一种称为“非对称加密”的加密算法
+特点是私钥加密后的密文，只要是公钥，都可以解密，但是公钥加密后的密文，只有私钥可以解密。私钥只有一个人有，而公钥可以发给所有的人。
+客户端用公钥对密钥S进行加密，发送给服务器。服务器收到后用私钥解密，得到密钥S。这样，客户端就能成功把密钥告知服务端了。因此，使用非对称加密算法进行对称加密算法协商过程，就能保证协商过程的安全了。
+<img src="/img/2019/10/https-4.png" alt="对称加密" /></p>
+
+<blockquote>
+  <p>为什么不能直接使用非对称加密，而是使用非对称加密算法进行对称加密算法协商过程？因为公钥每个人都知道，服务器用私钥加密，中间人可以用公钥解密获取信息。即只能保证客户端向服务器发送信息安全，不能保证服务器向客户端发送信息安全。</p>
+</blockquote>
+
+<p>但是问题又来了，客户端要怎么才能得到公钥？
+如果由服务端直接向客户端发送公钥，公钥有可能被中间人调包。
+<img src="/img/2019/10/https-5.png" alt="对称加密" /></p>
+
+<p>但让每个客户端的每个浏览器默认保存所有网站的公钥也是不现实的。</p>
+
+<h3 id="14-数字证书与数字签名">1.4 数字证书与数字签名</h3>
+<h4 id="141-数字证书">1.4.1 数字证书</h4>
+<p>因此，我们利用第三方机构（CA，证书授权中心）颁发数字证书。
+<img src="/img/2019/10/https-6.png" alt="对称加密" /></p>
+
+<p>CA使用它的私钥对我们的公钥进行加密后，再传给客户端。客户端再使用第三方机构的公钥进行解密。这样，浏览器只需要默认保存1个CA公钥（实际上可能还保存其他可信机构的公钥）就可以了。
+<img src="/img/2019/10/https-7.png" alt="对称加密" /></p>
+
+<p>但是，CA不可能只给你一家公司制作证书，它也可能会给中间人这样有坏心思的公司发放证书。这样的，中间人就有机会对你的证书进行调包，客户端在这种情况下是无法分辨出是接收的是你的证书，还是中间人的。因为不论中间人，还是你的证书，都能使用CA的公钥进行解密。
+<img src="/img/2019/10/https-8.png" alt="对称加密" /></p>
+
+<p>那么，客户端要如何才能正确鉴别对方的身份呢？</p>
+
+<h4 id="142-数字签名">1.4.2 数字签名</h4>
+<p>客户端可以通过验证证书的数字签名来鉴别证书的来源。
+先用hash函数生成证书内容的摘要（digest），使用私钥，对这个摘要加密，生成“数字签名”（signature）。
+<img src="/img/2019/10/https-9.png" alt="对称加密" />
+客户端拿到证书后，用CA公钥解密，根据证书上的方法自己生成一个摘要，如果生成的摘要与解密证书上的数字签名得到的摘要相同，那么说明这个证书是真实的，没有被篡改。然后，查看证书上的网站信息，如果与目前浏览的网站一致，则说明证书的来源正确，从而正确鉴别对方的身份。
+<img src="/img/2019/10/https-10.png" alt="对称加密" /></p>
+
+<h3 id="15-https超文本传输安全协议">1.5 https（超文本传输安全协议）</h3>
+<p>https = http + TLS/SSL
+HTTP是应用层协议，TCP是传输层协议，在应用层和传输层之间，增加了一个安全套接层TLS。
+上面讲的让客户端与服务器端安全地协商出一个对称加密算法。这就是HTTPS中的TLS协议主要干的活。如下图：
+<img src="/img/2019/10/https-11.jpg" alt="对称加密" />
+似乎无懈可击？
+如果中间人使用CA证书，如果数字证书记载的网址，与你正在浏览的网址不一致，就说明这张证书可能被冒用，浏览器会发出警告。但如果用户点击继续浏览此网站还是会被攻击成功。
+<img src="/img/2019/10/https-12.png" alt="对称加密" />
+而如果中间人使用自己伪造的证书，同样也会发出警告。如果用户点击信任此证书还是会被攻击成功。所以黑客只要诱导用户安装自己伪造的证书即可，例如使用各种钓鱼的不可描述网站。
+<img src="/img/2019/10/https-13.png" alt="对称加密" /></p>
+
+<h3 id="16-https单向加密密码">1.6 https+单向加密密码</h3>
+<p>可以看出，https也挺安全了，但是对于传输密码还不够安全。
+因此我们在使用https协议的同时，再使用单向加密算法，对密码进行加密，再传输。</p>
+
+<h2 id="2-单向加密">2 单向加密</h2>
+<h3 id="21-为什么要加密存储">2.1 为什么要加密存储</h3>
+<p>千万不要用明文存储密码！
+如果用明文存储密码（不管是存在数据库还是日志中），一旦数据泄露，所有用户的密码就毫无保留地暴露在黑客的面前，那我们费半天劲加密传输也失去了意义。我们可以从之前的新闻“<a href="http://www.sohu.com/a/230309592_465914">GitHub 无意中将一些明文密码记录在内部日志中</a>”得到教训。</p>
+
+<h3 id="22-哈希算法加密密码">2.2 哈希算法加密密码</h3>
+<p>经常被大家用来加密的算法有MD5和SHA系列（如SHA1、SHA256、SHA384、SHA512等）</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nf">md5</span><span class="p">(</span><span class="dl">'</span><span class="s1">truepassword</span><span class="dl">'</span><span class="p">)</span>
+</code></pre></div></div>
+<p>但这样容易被破解。黑客会事先计算大量密码对应的各种哈希算法的哈希值，并把密码及对应的哈希值存入一个表格中（这种表格通常被称为彩虹表），在破解密码时只需要到事先准备的彩虹表里匹配即可。</p>
+
+<h3 id="23-加盐提高安全性">2.3 加“盐”提高安全性</h3>
+<p>盐，即一个随机的字符串，往明文密码里加盐就是把明文密码和一个随机的字符串拼接在一起。
+我们可以先往明文密码加盐，然后再对加盐之后的密码用哈希算法加密。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="nx">salt</span> <span class="o">=</span> <span class="nb">Math</span><span class="p">.</span><span class="nf">round</span><span class="p">(</span><span class="nb">Math</span><span class="p">.</span><span class="nf">random</span><span class="p">()</span> <span class="o">*</span> <span class="mi">10000</span><span class="p">).</span><span class="nf">toString</span><span class="p">()</span>
+<span class="kd">const</span> <span class="nx">encrypted</span> <span class="o">=</span> <span class="nf">md5</span><span class="p">(</span><span class="s2">`truepassword@</span><span class="p">${</span><span class="nx">salt</span><span class="p">}</span><span class="s2">`</span><span class="p">)</span> <span class="c1">// 用@分割</span>
+</code></pre></div></div>
+<p>虽然加盐的算法能有效应对彩虹表的破解法，但它的安全级别并不高，因为计算哈希值耗时极短，黑客仍然可以用穷举法来破解，只是增加了一些耗时。</p>
+
+<h3 id="24-用bcrypt或者pbkdf2增加破解的难度">2.4 用BCrypt或者PBKDF2增加破解的难度</h3>
+<p>这两个算法最大的特点是我们可以通过参数设置重复计算的次数，重复计算的次数越多耗时越长。如果计算一个哈希值需要耗时1秒甚至更多，那么黑客们采用暴利法破解密码将几乎不再可能。破解一个6位纯数字密码需要耗时11.5天，更不要说高安全级别的密码了。
+而安全换了的是性能的损失，因为它的复杂性，导致了每次计算的耗时远远大于普通的加盐算法。
+下面是使用<a href="https://www.npmjs.com/package/bcryptjs"><code class="language-plaintext highlighter-rouge">bcryptjs</code></a>的例子：</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="nx">bcrypt</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">bcryptjs</span><span class="dl">'</span><span class="p">)</span>
+<span class="kd">const</span> <span class="nx">salt</span> <span class="o">=</span> <span class="nx">bcrypt</span><span class="p">.</span><span class="nf">genSaltSync</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span> <span class="c1">// rounds决定了加密复杂度</span>
+<span class="kd">const</span> <span class="nx">hash</span> <span class="o">=</span> <span class="nx">bcrypt</span><span class="p">.</span><span class="nf">hashSync</span><span class="p">(</span><span class="dl">'</span><span class="s1">truepassword</span><span class="dl">'</span><span class="p">,</span> <span class="nx">salt</span><span class="p">)</span>
+</code></pre></div></div>
+<p>bcrypt加密后的字符串形如：$2a$10$asdjflkaydgigadfahgl.asdfaoygoqhgasldhf，其中：$是分割符，无意义；2a是bcrypt加密版本号；10是cost的值；而后的前22位是salt值；再然后的字符串就是密码的密文了；</p>
+
+<h2 id="3-设置密码与验证密码">3 设置密码与验证密码</h2>
+<p>以上就是设置密码时会用到的加密传输与加密存储密码了。
+小结一下，流程如下：</p>
+<ol>
+  <li>使用https协议</li>
+  <li>用bcryptjs单向加密并传输数据</li>
+  <li>把加密过的密码存储到数据库中</li>
+</ol>
+
+<p>当验证密码时，将加密后的密码与数据库的密文相比较，即可以验证密码。
+当验证通过时，就需要生成一个登录态，并写到cookie中。接下来，将详细说这一部分。</p>
+
+<h2 id="4-设置cookie">4 设置Cookie</h2>
+<h3 id="41-为什么要设置cookie">4.1 为什么要设置Cookie</h3>
+<p>由于http协议本身是无状态的，因此协议本身是不支持“登录状态”这样的概念的，必须由项目自己来实现。</p>
+
+<p>那么，如何识别用户的登录态？</p>
+
+<p>session，指代多个有关联的http请求所构成的一个会话。登陆后服务端将sessionid（一般是用户id）设置到Cookie中。这个会话里的每一次请求都带上这个Cookie，服务端通过Cookie既可识别用户。</p>
+<blockquote>
+  <p>把用户id设置到Cookie中，再通过用户id获取用户信息，比直接把所有用户信息设置到Cookie中更安全</p>
+</blockquote>
+
+<h3 id="42-生成sessionid">4.2 生成sessionid</h3>
+<p>为什么不直接把用户id设置到cookie中？
+因为Cookie携带在HTTP头部中，可以被中间人获取，敏感信息不应该通过Cookie传输。明文的用户id容易被黑客猜测到用户id的生成逻辑（一般是按顺序排列的数字），从而假冒用户。</p>
+
+<p>因此，使用保证唯一性和随机性的算法（如uuid等）生成sessionid，将sessionid与用户id的映射关系存入redis等数据库中，并设置过期时间。
+客户端再次发起请求时，通过sessionid得到用户id，再通过用户id查询redis或memchache，获取用户信息。
+同一个userid可以有多个sessionid。这使得用户可以同时在多个设备上登录。</p>
+
+<p>或者使用对称加密算法，密钥放在服务器端，在sessionid中加上时间戳，解密后得到用户id和时间戳并校验时间戳。但这个方案一旦有某个sessionid被盗用，无法在有效期前删除该sessionid。</p>
+
+<h3 id="43-设置cookie的属性">4.3 设置Cookie的属性</h3>
+<ul>
+  <li>过期时间（<code class="language-plaintext highlighter-rouge">Expires</code>）或有效期（<code class="language-plaintext highlighter-rouge">Max-Age</code>）
+ 持久性Cookie可以指定一个特定的过期时间（<code class="language-plaintext highlighter-rouge">Expires</code>）或有效期（<code class="language-plaintext highlighter-rouge">Max-Age</code>）。</li>
+  <li><code class="language-plaintext highlighter-rouge">Secure</code>和<code class="language-plaintext highlighter-rouge">HttpOnly</code>
+ 标记为 <code class="language-plaintext highlighter-rouge">Secure</code> 的Cookie只应通过被HTTPS协议加密过的请求发送给服务端。但即便设置了 Secure 标记，敏感信息也不应该通过Cookie传输，因为Cookie有其固有的不安全性，Secure 标记也无法提供确实的安全保障。从 Chrome 52 和 Firefox 52 开始，不安全的站点（http:）无法使用Cookie的 Secure 标记。
+ 为避免跨域脚本 (XSS) 攻击，通过JavaScript的 Document.cookie API无法访问带有 <code class="language-plaintext highlighter-rouge">HttpOnly</code> 标记的Cookie，它们只应该发送给服务端。</li>
+  <li><code class="language-plaintext highlighter-rouge">Domain</code> 和 <code class="language-plaintext highlighter-rouge">Path</code>
+ <code class="language-plaintext highlighter-rouge">Domain</code> 和 <code class="language-plaintext highlighter-rouge">Path</code> 标识定义了Cookie的作用域：即Cookie应该发送给哪些URL。
+ <code class="language-plaintext highlighter-rouge">Domain</code> 标识指定了哪些主机可以接受Cookie。如果不指定，默认为当前文档的主机（不包含子域名）。如果指定了<code class="language-plaintext highlighter-rouge">Domain</code>，则一般包含子域名。
+ <code class="language-plaintext highlighter-rouge">Path</code> 标识指定了主机下的哪些路径可以接受Cookie（该URL路径必须存在于请求URL中）。以字符 <code class="language-plaintext highlighter-rouge">%x2F</code> (“/”) 作为路径分隔符，子路径也会被匹配。</li>
+  <li><code class="language-plaintext highlighter-rouge">SameSite</code>
+ <code class="language-plaintext highlighter-rouge">SameSite</code> Cookie允许服务器要求某个cookie在跨站请求时不会被发送，从而可以阻止跨站请求伪造攻击（CSRF）。但目前SameSite Cookie还处于实验阶段，并不是所有浏览器都支持。</li>
+</ul>
+
+<p>详细看<a href="https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Cookies">HTTP Cookies</a></p>
+
+<h2 id="5-参考">5 参考</h2>
+<ul>
+  <li><a href="http://showme.codes/2017-02-20/understand-https/">【协议森林】也许，这样理解HTTPS更容易</a></li>
+  <li><a href="https://zhuanlan.zhihu.com/p/36603247">如何加密传输和存储用户密码</a></li>
+  <li><a href="https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Cookies">HTTP cookies</a></li>
+  <li><a href="http://www.ruanyifeng.com/blog/2011/08/what_is_a_digital_signature.html">数字签名是什么？</a></li>
+</ul>
+
+
+  </div><a class="u-url" href="/cyber/2019/10/15/https.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Happy Mei</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Happy Mei</li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/happy-mei"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#github"></use></svg> <span class="username">happy-mei</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>A frontend developer&#39;s blog</p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

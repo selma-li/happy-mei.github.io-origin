@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>react学习笔记之入门 | Happy Mei</title>
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="react学习笔记之入门" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="前言 之前居然一直没有学习过react，还是趁着周末学习一下这个流行的框架。虽然fb随时又可能不给我们用了？！= =但是学习一下这个框架的思想也是好的。 React是2014年f8大会上被提出的，能用来解决一个大型应用的数据变更的问题。它不是完整的MVC、MVVM框架，只负责view层。它实现的原理是虚拟DOM的机制，数据单向绑定，这使它能快速响应复杂的数据变更和交互。它推崇组件化开发，这也满足了复杂场景下的高性能要求。 虚拟DOM与JSX 这是官网上的一个例子 ReactDOM.render( &lt;h1&gt;Hello, world!&lt;/h1&gt;, document.getElementById(&#39;root&#39;) ) ReactDOM.render用于将模版转为HTML语言，并插入指定的DOM节点。上面的&lt;h1&gt;实质上不是真的HTML标签，而是一个虚拟DOM。上面的代码就是把渲染结果&lt;h1&gt;标签插入到id为root的节点中。 这种HTML与Javascrpt混写的语法叫JSX。它实质上是一个语法糖，每一个XML标签都会被JSX转换工具转换成纯Javascript代码。上面的代码不使用JSX可以这样写： // 不使用JSX ReactDOM.render( React.createElement(&#39;h1&#39;, null, &#39;Hello, world!&#39;), document.getElementById(&#39;root&#39;) ) 我们可以看到，使用JSX，组件的结构和组件之间的关系看上去更加清晰。 它的的基本语法规则是遇到HTML标签（以&lt;开头），就用HTML规则解析；遇到代码块（以{开头），就用JavaScript规则解析。 组件 接下来我们来尝试封装组件 class App extends Component { render() { return &lt;h1 className=&quot;title&quot;&gt;Hello {this.props.name}&lt;/h1&gt; } } ReactDOM.render( &lt;App name=&quot;semine&quot; /&gt;, document.getElementById(&#39;root&#39;) ) .title { color: #ff0000; font-size: 44px; } React.createClass方法用于生成一个组件类。这里用了ES6的class关键字更为清晰。App就是一个组件类，模版插入&lt;App /&gt;时，会自动生成App的一个实例。所有的组件类都必须有自己的render方法，用于输出组件。 样式方面，也可以用内嵌样式的写法。 class App extends Component { render() { const styleObj = { color: &#39;#ff0000&#39;, fontSize: &#39;44px&#39; } return &lt;h1 style={styleObj}&gt;Hello {this.props.name}&lt;/h1&gt; } } 组件的生命周期 Mounted 被render解析生成对应的DOM节点，并被插入浏览器的DOM结构的一个过程 Update 当组件的state（状态）改变，一个mounted的组件被重新render的过程 Unmounted 一个mounted的组件对应的DOM节点在DOM结构中被移除的过程" />
+<meta property="og:description" content="前言 之前居然一直没有学习过react，还是趁着周末学习一下这个流行的框架。虽然fb随时又可能不给我们用了？！= =但是学习一下这个框架的思想也是好的。 React是2014年f8大会上被提出的，能用来解决一个大型应用的数据变更的问题。它不是完整的MVC、MVVM框架，只负责view层。它实现的原理是虚拟DOM的机制，数据单向绑定，这使它能快速响应复杂的数据变更和交互。它推崇组件化开发，这也满足了复杂场景下的高性能要求。 虚拟DOM与JSX 这是官网上的一个例子 ReactDOM.render( &lt;h1&gt;Hello, world!&lt;/h1&gt;, document.getElementById(&#39;root&#39;) ) ReactDOM.render用于将模版转为HTML语言，并插入指定的DOM节点。上面的&lt;h1&gt;实质上不是真的HTML标签，而是一个虚拟DOM。上面的代码就是把渲染结果&lt;h1&gt;标签插入到id为root的节点中。 这种HTML与Javascrpt混写的语法叫JSX。它实质上是一个语法糖，每一个XML标签都会被JSX转换工具转换成纯Javascript代码。上面的代码不使用JSX可以这样写： // 不使用JSX ReactDOM.render( React.createElement(&#39;h1&#39;, null, &#39;Hello, world!&#39;), document.getElementById(&#39;root&#39;) ) 我们可以看到，使用JSX，组件的结构和组件之间的关系看上去更加清晰。 它的的基本语法规则是遇到HTML标签（以&lt;开头），就用HTML规则解析；遇到代码块（以{开头），就用JavaScript规则解析。 组件 接下来我们来尝试封装组件 class App extends Component { render() { return &lt;h1 className=&quot;title&quot;&gt;Hello {this.props.name}&lt;/h1&gt; } } ReactDOM.render( &lt;App name=&quot;semine&quot; /&gt;, document.getElementById(&#39;root&#39;) ) .title { color: #ff0000; font-size: 44px; } React.createClass方法用于生成一个组件类。这里用了ES6的class关键字更为清晰。App就是一个组件类，模版插入&lt;App /&gt;时，会自动生成App的一个实例。所有的组件类都必须有自己的render方法，用于输出组件。 样式方面，也可以用内嵌样式的写法。 class App extends Component { render() { const styleObj = { color: &#39;#ff0000&#39;, fontSize: &#39;44px&#39; } return &lt;h1 style={styleObj}&gt;Hello {this.props.name}&lt;/h1&gt; } } 组件的生命周期 Mounted 被render解析生成对应的DOM节点，并被插入浏览器的DOM结构的一个过程 Update 当组件的state（状态）改变，一个mounted的组件被重新render的过程 Unmounted 一个mounted的组件对应的DOM节点在DOM结构中被移除的过程" />
+<link rel="canonical" href="http://localhost:4000/web-framework/2017/11/06/react-1.html" />
+<meta property="og:url" content="http://localhost:4000/web-framework/2017/11/06/react-1.html" />
+<meta property="og:site_name" content="Happy Mei" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2017-11-06T09:22:10+13:00" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="react学习笔记之入门" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2017-11-06T09:22:10+13:00","datePublished":"2017-11-06T09:22:10+13:00","description":"前言 之前居然一直没有学习过react，还是趁着周末学习一下这个流行的框架。虽然fb随时又可能不给我们用了？！= =但是学习一下这个框架的思想也是好的。 React是2014年f8大会上被提出的，能用来解决一个大型应用的数据变更的问题。它不是完整的MVC、MVVM框架，只负责view层。它实现的原理是虚拟DOM的机制，数据单向绑定，这使它能快速响应复杂的数据变更和交互。它推崇组件化开发，这也满足了复杂场景下的高性能要求。 虚拟DOM与JSX 这是官网上的一个例子 ReactDOM.render( &lt;h1&gt;Hello, world!&lt;/h1&gt;, document.getElementById(&#39;root&#39;) ) ReactDOM.render用于将模版转为HTML语言，并插入指定的DOM节点。上面的&lt;h1&gt;实质上不是真的HTML标签，而是一个虚拟DOM。上面的代码就是把渲染结果&lt;h1&gt;标签插入到id为root的节点中。 这种HTML与Javascrpt混写的语法叫JSX。它实质上是一个语法糖，每一个XML标签都会被JSX转换工具转换成纯Javascript代码。上面的代码不使用JSX可以这样写： // 不使用JSX ReactDOM.render( React.createElement(&#39;h1&#39;, null, &#39;Hello, world!&#39;), document.getElementById(&#39;root&#39;) ) 我们可以看到，使用JSX，组件的结构和组件之间的关系看上去更加清晰。 它的的基本语法规则是遇到HTML标签（以&lt;开头），就用HTML规则解析；遇到代码块（以{开头），就用JavaScript规则解析。 组件 接下来我们来尝试封装组件 class App extends Component { render() { return &lt;h1 className=&quot;title&quot;&gt;Hello {this.props.name}&lt;/h1&gt; } } ReactDOM.render( &lt;App name=&quot;semine&quot; /&gt;, document.getElementById(&#39;root&#39;) ) .title { color: #ff0000; font-size: 44px; } React.createClass方法用于生成一个组件类。这里用了ES6的class关键字更为清晰。App就是一个组件类，模版插入&lt;App /&gt;时，会自动生成App的一个实例。所有的组件类都必须有自己的render方法，用于输出组件。 样式方面，也可以用内嵌样式的写法。 class App extends Component { render() { const styleObj = { color: &#39;#ff0000&#39;, fontSize: &#39;44px&#39; } return &lt;h1 style={styleObj}&gt;Hello {this.props.name}&lt;/h1&gt; } } 组件的生命周期 Mounted 被render解析生成对应的DOM节点，并被插入浏览器的DOM结构的一个过程 Update 当组件的state（状态）改变，一个mounted的组件被重新render的过程 Unmounted 一个mounted的组件对应的DOM节点在DOM结构中被移除的过程","headline":"react学习笔记之入门","mainEntityOfPage":{"@type":"WebPage","@id":"http://localhost:4000/web-framework/2017/11/06/react-1.html"},"url":"http://localhost:4000/web-framework/2017/11/06/react-1.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/assets/main.css"><link type="application/atom+xml" rel="alternate" href="http://localhost:4000/feed.xml" title="Happy Mei" /></head>
+<body><header class="site-header" role="banner">
+
+  <div class="wrapper"><a class="site-title" rel="author" href="/">Happy Mei</a><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="/about/">About</a></div>
+      </nav></div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">react学习笔记之入门</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2017-11-06T09:22:10+13:00" itemprop="datePublished">Nov 6, 2017
+      </time></p>
+  </header>
+
+  <div class="post-content e-content" itemprop="articleBody">
+    <h2 id="前言">前言</h2>
+<p>之前居然一直没有学习过react，还是趁着周末学习一下这个流行的框架。虽然fb随时又可能不给我们用了？！= =但是学习一下这个框架的思想也是好的。
+React是2014年f8大会上被提出的，能用来解决一个大型应用的数据变更的问题。它不是完整的MVC、MVVM框架，只负责view层。它实现的原理是虚拟DOM的机制，数据单向绑定，这使它能快速响应复杂的数据变更和交互。它推崇组件化开发，这也满足了复杂场景下的高性能要求。
+<!-- more --></p>
+<h2 id="虚拟dom与jsx">虚拟DOM与JSX</h2>
+<p>这是<a href="https://reactjs.org/">官网</a>上的一个例子</p>
+<div class="language-jsx highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nx">ReactDOM</span><span class="p">.</span><span class="nf">render</span><span class="p">(</span>
+    <span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Hello, world!<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;,</span>
+    <span class="nb">document</span><span class="p">.</span><span class="nf">getElementById</span><span class="p">(</span><span class="dl">'</span><span class="s1">root</span><span class="dl">'</span><span class="p">)</span>
+<span class="p">)</span>
+</code></pre></div></div>
+<p><code class="language-plaintext highlighter-rouge">ReactDOM.render</code>用于将模版转为HTML语言，并插入指定的DOM节点。上面的<code class="language-plaintext highlighter-rouge">&lt;h1&gt;</code>实质上不是真的HTML标签，而是一个虚拟DOM。上面的代码就是把渲染结果<code class="language-plaintext highlighter-rouge">&lt;h1&gt;</code>标签插入到id为root的节点中。
+这种HTML与Javascrpt混写的语法叫JSX。它实质上是一个语法糖，每一个XML标签都会被JSX转换工具转换成纯Javascript代码。上面的代码不使用JSX可以这样写：</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">// 不使用JSX</span>
+<span class="nx">ReactDOM</span><span class="p">.</span><span class="nf">render</span><span class="p">(</span>
+    <span class="nx">React</span><span class="p">.</span><span class="nf">createElement</span><span class="p">(</span><span class="dl">'</span><span class="s1">h1</span><span class="dl">'</span><span class="p">,</span> <span class="kc">null</span><span class="p">,</span> <span class="dl">'</span><span class="s1">Hello, world!</span><span class="dl">'</span><span class="p">),</span>
+    <span class="nb">document</span><span class="p">.</span><span class="nf">getElementById</span><span class="p">(</span><span class="dl">'</span><span class="s1">root</span><span class="dl">'</span><span class="p">)</span>
+<span class="p">)</span>
+</code></pre></div></div>
+<p>我们可以看到，使用JSX，组件的结构和组件之间的关系看上去更加清晰。
+它的的基本语法规则是遇到HTML标签（以<code class="language-plaintext highlighter-rouge">&lt;</code>开头），就用HTML规则解析；遇到代码块（以<code class="language-plaintext highlighter-rouge">{</code>开头），就用JavaScript规则解析。</p>
+<h2 id="组件">组件</h2>
+<p>接下来我们来尝试封装组件</p>
+<div class="language-jsx highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">class</span> <span class="nc">App</span> <span class="kd">extends</span> <span class="nc">Component</span> <span class="p">{</span>
+    <span class="nf">render</span><span class="p">()</span> <span class="p">{</span>
+        <span class="k">return</span> <span class="p">&lt;</span><span class="nt">h1</span> <span class="na">className</span><span class="p">=</span><span class="s">"title"</span><span class="p">&gt;</span>Hello <span class="si">{</span><span class="k">this</span><span class="p">.</span><span class="nx">props</span><span class="p">.</span><span class="nx">name</span><span class="si">}</span><span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div></div>
+<div class="language-jsx highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nx">ReactDOM</span><span class="p">.</span><span class="nf">render</span><span class="p">(</span>
+    <span class="p">&lt;</span><span class="nc">App</span> <span class="na">name</span><span class="p">=</span><span class="s">"semine"</span> <span class="p">/&gt;,</span>
+    <span class="nb">document</span><span class="p">.</span><span class="nf">getElementById</span><span class="p">(</span><span class="dl">'</span><span class="s1">root</span><span class="dl">'</span><span class="p">)</span>
+<span class="p">)</span>
+</code></pre></div></div>
+<div class="language-css highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nc">.title</span> <span class="p">{</span>
+    <span class="nl">color</span><span class="p">:</span> <span class="m">#ff0000</span><span class="p">;</span>
+    <span class="nl">font-size</span><span class="p">:</span> <span class="m">44px</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div></div>
+<p><code class="language-plaintext highlighter-rouge">React.createClass</code>方法用于生成一个组件类。这里用了ES6的<code class="language-plaintext highlighter-rouge">class</code>关键字更为清晰。<code class="language-plaintext highlighter-rouge">App</code>就是一个组件类，模版插入<code class="language-plaintext highlighter-rouge">&lt;App /&gt;</code>时，会自动生成<code class="language-plaintext highlighter-rouge">App</code>的一个实例。所有的组件类都必须有自己的<code class="language-plaintext highlighter-rouge">render</code>方法，用于输出组件。
+样式方面，也可以用内嵌样式的写法。</p>
+<div class="language-jsx highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">class</span> <span class="nc">App</span> <span class="kd">extends</span> <span class="nc">Component</span> <span class="p">{</span>
+    <span class="nf">render</span><span class="p">()</span> <span class="p">{</span>
+        <span class="kd">const</span> <span class="nx">styleObj</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="na">color</span><span class="p">:</span> <span class="dl">'</span><span class="s1">#ff0000</span><span class="dl">'</span><span class="p">,</span>
+            <span class="na">fontSize</span><span class="p">:</span> <span class="dl">'</span><span class="s1">44px</span><span class="dl">'</span>
+        <span class="p">}</span>
+        <span class="k">return</span> <span class="p">&lt;</span><span class="nt">h1</span> <span class="na">style</span><span class="p">=</span><span class="si">{</span><span class="nx">styleObj</span><span class="si">}</span><span class="p">&gt;</span>Hello <span class="si">{</span><span class="k">this</span><span class="p">.</span><span class="nx">props</span><span class="p">.</span><span class="nx">name</span><span class="si">}</span><span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div></div>
+<h2 id="组件的生命周期">组件的生命周期</h2>
+<ul>
+  <li>Mounted 被render解析生成对应的DOM节点，并被插入浏览器的DOM结构的一个过程</li>
+  <li>Update 当组件的state（状态）改变，一个mounted的组件被重新render的过程</li>
+  <li>Unmounted 一个mounted的组件对应的DOM节点在DOM结构中被移除的过程</li>
+</ul>
+
+<p>每一个状态React都封装了对应的hook（钩子）函数</p>
+<ul>
+  <li>mounting：getInitialState(ES6不支持这个方法，改为在构造函数中声明)-&gt;componentWillMount-&gt;render-&gt;componentDidMount</li>
+</ul>
+
+<div class="language-jsx highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">class</span> <span class="nc">App</span> <span class="kd">extends</span> <span class="nc">Component</span> <span class="p">{</span>
+    <span class="nf">constructor</span><span class="p">(</span><span class="nx">props</span><span class="p">)</span> <span class="p">{</span>
+        <span class="nf">alert</span><span class="p">(</span><span class="dl">'</span><span class="s1">init</span><span class="dl">'</span><span class="p">)</span>
+        <span class="k">super</span><span class="p">(</span><span class="nx">props</span><span class="p">)</span>
+        <span class="k">this</span><span class="p">.</span><span class="nx">state</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="na">color</span><span class="p">:</span> <span class="dl">'</span><span class="s1">blue</span><span class="dl">'</span>
+        <span class="p">}</span>
+    <span class="p">}</span>
+    <span class="nf">componentWillMount</span><span class="p">()</span> <span class="p">{</span>
+        <span class="nf">alert</span><span class="p">(</span><span class="dl">'</span><span class="s1">will</span><span class="dl">'</span><span class="p">)</span>
+    <span class="p">}</span>
+    <span class="nf">render</span><span class="p">()</span> <span class="p">{</span>
+        <span class="k">return </span><span class="p">(</span>
+            <span class="p">&lt;</span><span class="nt">div</span> <span class="na">className</span><span class="p">=</span><span class="s">"App"</span><span class="p">&gt;</span>
+                <span class="p">&lt;</span><span class="nt">div</span> <span class="na">style</span><span class="p">=</span><span class="si">{</span><span class="k">this</span><span class="p">.</span><span class="nx">state</span><span class="si">}</span><span class="p">&gt;</span>state<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+            <span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+        <span class="p">);</span>
+    <span class="p">}</span>
+    <span class="nf">componentDidMount</span><span class="p">()</span> <span class="p">{</span>
+        <span class="nf">alert</span><span class="p">(</span><span class="dl">'</span><span class="s1">did</span><span class="dl">'</span><span class="p">)</span>
+
+        <span class="nb">window</span><span class="p">.</span><span class="nf">setTimeout</span><span class="p">(()</span> <span class="o">=&gt;</span> <span class="p">{</span>
+            <span class="k">this</span><span class="p">.</span><span class="nf">setState</span><span class="p">({</span>
+                <span class="na">color</span><span class="p">:</span> <span class="dl">'</span><span class="s1">red</span><span class="dl">'</span>
+            <span class="p">})</span>
+        <span class="p">},</span> <span class="mi">1000</span><span class="p">)</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div></div>
+<p>这里的state可以这样理解：就是将组件看成是一个状态机，一开始有一个初始状态，然后用户互动，导致状态变化，从而触发重新渲染UI</p>
+<ul>
+  <li>Updating：componentWillReceiveProps(需要接受新的props时)-&gt;shouldComponentUpdate(对比新旧的props和state，判断是否需要update)-&gt;componentWillUpdate-&gt;render-&gt;componentDidUpdate</li>
+  <li>Unmounting：componentWillUnmount</li>
+</ul>
+
+<h2 id="监听事件">监听事件</h2>
+<div class="language-jsx highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">class</span> <span class="nc">TestButton</span> <span class="kd">extends</span> <span class="nc">Component</span> <span class="p">{</span>
+    <span class="nf">constructor</span><span class="p">(){</span>
+        <span class="k">super</span><span class="p">()</span>
+        <span class="k">this</span><span class="p">.</span><span class="nx">clickHandler</span> <span class="o">=</span> <span class="k">this</span><span class="p">.</span><span class="nx">clickHandler</span><span class="p">.</span><span class="nf">bind</span><span class="p">(</span><span class="k">this</span><span class="p">)</span>
+    <span class="p">}</span>
+    <span class="c1">// 监听点击事件</span>
+    <span class="nf">clickHandler</span><span class="p">(</span><span class="nx">e</span><span class="p">)</span> <span class="p">{</span>
+        <span class="nx">e</span><span class="p">.</span><span class="nf">stopPropagation</span><span class="p">()</span>
+        <span class="nx">e</span><span class="p">.</span><span class="nf">preventDefault</span><span class="p">()</span>
+
+        <span class="kd">const</span> <span class="nx">tip</span> <span class="o">=</span> <span class="k">this</span><span class="p">.</span><span class="nx">refs</span><span class="p">.</span><span class="nx">tip</span>
+        <span class="k">if </span><span class="p">(</span><span class="nx">tip</span><span class="p">.</span><span class="nx">style</span><span class="p">.</span><span class="nx">display</span> <span class="o">===</span> <span class="dl">'</span><span class="s1">none</span><span class="dl">'</span><span class="p">)</span> <span class="p">{</span>
+            <span class="nx">tip</span><span class="p">.</span><span class="nx">style</span><span class="p">.</span><span class="nx">display</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">inline</span><span class="dl">'</span>
+        <span class="p">}</span> <span class="k">else</span> <span class="p">{</span>
+            <span class="nx">tip</span><span class="p">.</span><span class="nx">style</span><span class="p">.</span><span class="nx">display</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">none</span><span class="dl">'</span>
+        <span class="p">}</span>
+    <span class="p">}</span>
+    <span class="nf">render</span><span class="p">()</span> <span class="p">{</span>
+        <span class="k">return </span><span class="p">(</span>
+            <span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;</span>
+                <span class="p">&lt;</span><span class="nt">button</span> <span class="na">onClick</span><span class="p">=</span><span class="si">{</span><span class="k">this</span><span class="p">.</span><span class="nx">clickHandler</span><span class="si">}</span><span class="p">&gt;</span>显示|隐藏<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;&lt;</span><span class="nt">span</span> <span class="na">ref</span><span class="p">=</span><span class="s">"tip"</span><span class="p">&gt;</span>点击按钮<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+            <span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+        <span class="p">)</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">class</span> <span class="nc">Input</span> <span class="kd">extends</span> <span class="nc">Component</span> <span class="p">{</span>
+    <span class="nf">constructor</span><span class="p">(</span><span class="nx">props</span><span class="p">)</span> <span class="p">{</span>
+        <span class="k">super</span><span class="p">(</span><span class="nx">props</span><span class="p">)</span>
+        <span class="k">this</span><span class="p">.</span><span class="nx">changeHandler</span> <span class="o">=</span> <span class="k">this</span><span class="p">.</span><span class="nx">changeHandler</span><span class="p">.</span><span class="nf">bind</span><span class="p">(</span><span class="k">this</span><span class="p">)</span>
+        <span class="k">this</span><span class="p">.</span><span class="nx">state</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="na">inputContent</span><span class="p">:</span> <span class="dl">''</span>
+        <span class="p">}</span>
+    <span class="p">}</span>
+    <span class="c1">// 监听改变事件</span>
+    <span class="nf">changeHandler</span><span class="p">(</span><span class="nx">e</span><span class="p">)</span> <span class="p">{</span>
+        <span class="nx">e</span><span class="p">.</span><span class="nf">stopPropagation</span><span class="p">()</span>
+        <span class="nx">e</span><span class="p">.</span><span class="nf">preventDefault</span><span class="p">()</span>
+
+        <span class="k">this</span><span class="p">.</span><span class="nf">setState</span><span class="p">({</span>
+            <span class="na">inputContent</span><span class="p">:</span> <span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span>
+        <span class="p">})</span>
+    <span class="p">}</span>
+    <span class="nf">render</span><span class="p">()</span> <span class="p">{</span>
+        <span class="k">return </span><span class="p">(</span>
+            <span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;</span>
+                <span class="p">&lt;</span><span class="nt">input</span> <span class="na">type</span><span class="p">=</span><span class="s">"text"</span> <span class="na">onChange</span><span class="p">=</span><span class="si">{</span><span class="k">this</span><span class="p">.</span><span class="nx">changeHandler</span><span class="si">}</span><span class="p">/&gt;&lt;</span><span class="nt">span</span><span class="p">&gt;</span><span class="si">{</span><span class="k">this</span><span class="p">.</span><span class="nx">state</span><span class="p">.</span><span class="nx">inputContent</span><span class="si">}</span><span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+            <span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+        <span class="p">)</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">class</span> <span class="nc">App</span> <span class="kd">extends</span> <span class="nc">Component</span> <span class="p">{</span>
+    <span class="nf">render</span><span class="p">()</span> <span class="p">{</span>
+        <span class="k">return </span><span class="p">(</span>
+            <span class="p">&lt;</span><span class="nt">div</span> <span class="na">className</span><span class="p">=</span><span class="s">"App"</span><span class="p">&gt;</span>
+                <span class="p">&lt;</span><span class="nc">Input</span> <span class="p">/&gt;</span>
+                <span class="p">&lt;</span><span class="nc">TestButton</span> <span class="p">/&gt;</span>
+            <span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+        <span class="p">);</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+
+<span class="k">export</span> <span class="k">default</span> <span class="nx">App</span>
+</code></pre></div></div>
+<p>其中，从组件获取真实DOM的节点，我们用到了<code class="language-plaintext highlighter-rouge">ref</code>属性
+另外，之前<code class="language-plaintext highlighter-rouge">React.createClass</code>中事件是默认绑定到当前类中，但是使用es6语法的话，this指向div的支撑实例（backing instance），需要手动绑定this才会指向当前类</p>
+
+<h2 id="后记">后记</h2>
+<p>React写的时候感觉语法限制没有那么多，跟vue也有一些相似之处，比如<code class="language-plaintext highlighter-rouge">ref</code>。但我更喜欢它更清晰地传达了虚拟DOM的思想。
+找回努力学习的感觉吧少女！期待下次更新&gt; &lt;</p>
+
+<h2 id="参考">参考</h2>
+<ul>
+  <li><a href="http://www.ruanyifeng.com/blog/2015/03/react.html">React 入门实例教程</a></li>
+  <li><a href="http://www.imooc.com/learn/504">React 入门</a></li>
+</ul>
+
+  </div><a class="u-url" href="/web-framework/2017/11/06/react-1.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Happy Mei</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Happy Mei</li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/happy-mei"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#github"></use></svg> <span class="username">happy-mei</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>A frontend developer&#39;s blog</p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

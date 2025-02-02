@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>简单总结vue-cli中的webpack配置 | Happy Mei</title>
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="简单总结vue-cli中的webpack配置" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="webpack简介 随着移动互联的浪潮到来，Webapp模式、SPA受到越来越多的关注。如何在开发环境中组织好碎片化、多格式的代码和资源，并保证他们在浏览器端快速、优雅地加载和更新需要一个模块化的系统。 Webpack就是这样的模块化系统。它有以下几个特点： 分块传输，按需进行懒加载； 各种格式的资源都是JavaScript模块，可以用require加载； 对代码进行静态分析，分析各模块的类型和依赖关系并交给适合的加载器处理。" />
+<meta property="og:description" content="webpack简介 随着移动互联的浪潮到来，Webapp模式、SPA受到越来越多的关注。如何在开发环境中组织好碎片化、多格式的代码和资源，并保证他们在浏览器端快速、优雅地加载和更新需要一个模块化的系统。 Webpack就是这样的模块化系统。它有以下几个特点： 分块传输，按需进行懒加载； 各种格式的资源都是JavaScript模块，可以用require加载； 对代码进行静态分析，分析各模块的类型和依赖关系并交给适合的加载器处理。" />
+<link rel="canonical" href="http://localhost:4000/build-tool/2017/07/09/webpack-2.html" />
+<meta property="og:url" content="http://localhost:4000/build-tool/2017/07/09/webpack-2.html" />
+<meta property="og:site_name" content="Happy Mei" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2017-07-09T23:38:01+12:00" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="简单总结vue-cli中的webpack配置" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2017-07-09T23:38:01+12:00","datePublished":"2017-07-09T23:38:01+12:00","description":"webpack简介 随着移动互联的浪潮到来，Webapp模式、SPA受到越来越多的关注。如何在开发环境中组织好碎片化、多格式的代码和资源，并保证他们在浏览器端快速、优雅地加载和更新需要一个模块化的系统。 Webpack就是这样的模块化系统。它有以下几个特点： 分块传输，按需进行懒加载； 各种格式的资源都是JavaScript模块，可以用require加载； 对代码进行静态分析，分析各模块的类型和依赖关系并交给适合的加载器处理。","headline":"简单总结vue-cli中的webpack配置","mainEntityOfPage":{"@type":"WebPage","@id":"http://localhost:4000/build-tool/2017/07/09/webpack-2.html"},"url":"http://localhost:4000/build-tool/2017/07/09/webpack-2.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/assets/main.css"><link type="application/atom+xml" rel="alternate" href="http://localhost:4000/feed.xml" title="Happy Mei" /></head>
+<body><header class="site-header" role="banner">
+
+  <div class="wrapper"><a class="site-title" rel="author" href="/">Happy Mei</a><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="/about/">About</a></div>
+      </nav></div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">简单总结vue-cli中的webpack配置</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2017-07-09T23:38:01+12:00" itemprop="datePublished">Jul 9, 2017
+      </time></p>
+  </header>
+
+  <div class="post-content e-content" itemprop="articleBody">
+    <h2 id="webpack简介">webpack简介</h2>
+<p>随着移动互联的浪潮到来，Webapp模式、SPA受到越来越多的关注。如何在开发环境中组织好碎片化、多格式的代码和资源，并保证他们在浏览器端快速、优雅地加载和更新需要一个模块化的系统。
+<a href="http://webpack.github.io/">Webpack</a>就是这样的模块化系统。它有以下几个特点：</p>
+<ul>
+  <li>分块传输，按需进行懒加载；</li>
+  <li>各种格式的资源都是JavaScript模块，可以用<code class="language-plaintext highlighter-rouge">require</code>加载；</li>
+  <li>对代码进行静态分析，分析各模块的类型和依赖关系并交给适合的加载器处理。
+ <!-- more --></li>
+</ul>
+
+<p>具体地说，Webpack的配置主要包括这几个方面：</p>
+<ul>
+  <li>入口：指定我们代码的入口点。它的值是一个字符串或者一个对象（多个入口）。</li>
+  <li>加载器：因为Webpack本身只能处理JavaScript模块，如果要处理其他类型的文件，就需要使用 loader(加载器)进行转换。加载器将资源转换成JavaScript模块，在打包之前提供预处理。</li>
+  <li>插件：提供加载器无法做到的其他扩展功能。</li>
+  <li>出口：包括打包后的文件放置的路径及它们的文件名称。</li>
+</ul>
+
+<h2 id="vue-cli版本">vue-cli版本</h2>
+<p>2.8.1
+（没有使用ESLint，没有安装单元测试，e2e测试）</p>
+<h2 id="相关的配置文件目录">相关的配置文件目录</h2>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>├── ...
+├── build
+│   ├── build.js
+│   ├── check-versions.js
+│   ├── dev-client.js
+│   ├── dev-server.js
+│   ├── utils.js
+│   ├── vue-loader.conf.js
+│   ├── webpack.base.conf.js
+│   ├── webpack.dev.conf.js
+│   └── webpack.prod.conf.js
+├── config
+│   ├── dev.env.js
+│   ├── index.js
+│   └── prod.env.js
+├── ...
+├── package.json
+└── ...
+</code></pre></div></div>
+<h2 id="packagejson">package.json</h2>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span>
+    <span class="c1">// ...</span>
+    <span class="dl">"</span><span class="s2">scripts</span><span class="dl">"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="c1">// 开发环境</span>
+        <span class="dl">"</span><span class="s2">dev</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">node build/dev-server.js</span><span class="dl">"</span><span class="p">,</span>
+        <span class="c1">// 生产环境</span>
+        <span class="dl">"</span><span class="s2">build</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">node build/build.js</span><span class="dl">"</span>
+    <span class="p">},</span>
+    <span class="c1">// ...</span>
+    <span class="dl">"</span><span class="s2">devDependencies</span><span class="dl">"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="c1">// ...</span>
+        <span class="c1">// 配置分离，将配置定义在config/下，然后合并成最终的配置，以避免webpack.config.js臃肿</span>
+        <span class="dl">"</span><span class="s2">webpack-merge</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">^2.6.1</span><span class="dl">"</span>
+    <span class="p">},</span>
+    <span class="c1">// ...</span>
+<span class="p">}</span>
+</code></pre></div></div>
+<h2 id="基础配置">基础配置</h2>
+<h3 id="configindexjs">config/index.js</h3>
+<p>这个文件里是webpack的基础配置，描述了开发环境和生产环境的两个配置。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">// see http://vuejs-templates.github.io/webpack for documentation.</span>
+<span class="kd">var</span> <span class="nx">path</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">path</span><span class="dl">'</span><span class="p">)</span>
+
+<span class="nx">module</span><span class="p">.</span><span class="nx">exports</span> <span class="o">=</span> <span class="p">{</span>
+  <span class="c1">// 生产环境</span>
+  <span class="na">build</span><span class="p">:</span> <span class="p">{</span>
+    <span class="na">env</span><span class="p">:</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">./prod.env</span><span class="dl">'</span><span class="p">),</span> <span class="c1">// 编译环境</span>
+    <span class="na">index</span><span class="p">:</span> <span class="nx">path</span><span class="p">.</span><span class="nf">resolve</span><span class="p">(</span><span class="nx">__dirname</span><span class="p">,</span> <span class="dl">'</span><span class="s1">../dist/index.html</span><span class="dl">'</span><span class="p">),</span> <span class="c1">//  输入的文件</span>
+    <span class="na">assetsRoot</span><span class="p">:</span> <span class="nx">path</span><span class="p">.</span><span class="nf">resolve</span><span class="p">(</span><span class="nx">__dirname</span><span class="p">,</span> <span class="dl">'</span><span class="s1">../dist</span><span class="dl">'</span><span class="p">),</span>  <span class="c1">// 本地系统上的路径，输出的目标文件夹</span>
+    <span class="na">assetsSubDirectory</span><span class="p">:</span> <span class="dl">'</span><span class="s1">static</span><span class="dl">'</span><span class="p">,</span> <span class="c1">// 输出的二级文件夹(自动生成)</span>
+    <span class="na">assetsPublicPath</span><span class="p">:</span> <span class="dl">'</span><span class="s1">/</span><span class="dl">'</span><span class="p">,</span> <span class="c1">// 发布资源的根目录，可配置为资源服务器url</span>
+    <span class="na">productionSourceMap</span><span class="p">:</span> <span class="kc">true</span><span class="p">,</span> <span class="c1">// 记录文件压缩前后的位置信息</span>
+    <span class="c1">// 压缩 gzip模式下需要压缩的文件的扩展名</span>
+    <span class="c1">// Gzip off by default as many popular static hosts such as</span>
+    <span class="c1">// Surge or Netlify already gzip all static assets for you.</span>
+    <span class="c1">// Before setting to `true`, make sure to:</span>
+    <span class="c1">// npm install --save-dev compression-webpack-plugin</span>
+    <span class="na">productionGzip</span><span class="p">:</span> <span class="kc">false</span><span class="p">,</span>
+    <span class="na">productionGzipExtensions</span><span class="p">:</span> <span class="p">[</span><span class="dl">'</span><span class="s1">js</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">css</span><span class="dl">'</span><span class="p">],</span>
+    <span class="c1">// Run the build command with an extra argument to</span>
+    <span class="c1">// View the bundle analyzer report after build finishes:</span>
+    <span class="c1">// `npm run build --report`</span>
+    <span class="c1">// Set to `true` or `false` to always turn it on or off</span>
+    <span class="na">bundleAnalyzerReport</span><span class="p">:</span> <span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">npm_config_report</span>
+  <span class="p">},</span>
+  <span class="c1">// 开发环境</span>
+  <span class="na">dev</span><span class="p">:</span> <span class="p">{</span>
+    <span class="na">env</span><span class="p">:</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">./dev.env</span><span class="dl">'</span><span class="p">),</span>
+    <span class="na">port</span><span class="p">:</span> <span class="mi">8080</span><span class="p">,</span> <span class="c1">// 监听的端口</span>
+    <span class="na">autoOpenBrowser</span><span class="p">:</span> <span class="kc">true</span><span class="p">,</span> <span class="c1">// 自动打开浏览器</span>
+    <span class="na">assetsSubDirectory</span><span class="p">:</span> <span class="dl">'</span><span class="s1">static</span><span class="dl">'</span><span class="p">,</span> <span class="c1">// 输出的二级文件夹(自动生成)</span>
+    <span class="na">assetsPublicPath</span><span class="p">:</span> <span class="dl">'</span><span class="s1">/</span><span class="dl">'</span><span class="p">,</span> <span class="c1">// 发布资源的根目录，可配置为资源服务器url</span>
+    <span class="c1">// 如设置"/api": "http://localhost:3000"，则请求到 /api/users 现在会被代理到请求 http://localhost:3000/api/users</span>
+    <span class="c1">// 需要proxyTable代理的接口(可跨域)</span>
+    <span class="na">proxyTable</span><span class="p">:</span> <span class="p">{},</span>
+    <span class="c1">// 记录文件压缩前后的位置信息</span>
+    <span class="c1">// CSS Sourcemaps off by default because relative paths are "buggy"</span>
+    <span class="c1">// with this option, according to the CSS-Loader README</span>
+    <span class="c1">// (https://github.com/webpack/css-loader#sourcemaps)</span>
+    <span class="c1">// In our experience, they generally work as expected,</span>
+    <span class="c1">// just be aware of this issue when enabling this option.</span>
+    <span class="na">cssSourceMap</span><span class="p">:</span> <span class="kc">false</span>
+  <span class="p">}</span>
+<span class="p">}</span>
+
+</code></pre></div></div>
+<h3 id="buildwebpackbaseconfjs">build/webpack.base.conf.js</h3>
+<p>这个文件是开发环境和生产环境都会用到的基础配置
+dev-server.js里引入了webpack.dev.conf.js，build.js里引入了webpack.prod.conf.js，而这两个文件(webpack.dev.conf.js和webpack.prod.conf.js)里都引入了webpack.base.conf.js</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">var</span> <span class="nx">path</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">path</span><span class="dl">'</span><span class="p">)</span>
+<span class="kd">var</span> <span class="nx">utils</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">./utils</span><span class="dl">'</span><span class="p">)</span>
+<span class="kd">var</span> <span class="nx">config</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">../config</span><span class="dl">'</span><span class="p">)</span>
+<span class="kd">var</span> <span class="nx">vueLoaderConfig</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">./vue-loader.conf</span><span class="dl">'</span><span class="p">)</span>
+
+<span class="kd">function</span> <span class="nf">resolve</span> <span class="p">(</span><span class="nx">dir</span><span class="p">)</span> <span class="p">{</span>
+  <span class="k">return</span> <span class="nx">path</span><span class="p">.</span><span class="nf">join</span><span class="p">(</span><span class="nx">__dirname</span><span class="p">,</span> <span class="dl">'</span><span class="s1">..</span><span class="dl">'</span><span class="p">,</span> <span class="nx">dir</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="nx">module</span><span class="p">.</span><span class="nx">exports</span> <span class="o">=</span> <span class="p">{</span>
+  <span class="c1">// [[ 1. 配置webpack编译入口 ]]</span>
+  <span class="na">entry</span><span class="p">:</span> <span class="p">{</span>
+    <span class="na">app</span><span class="p">:</span> <span class="dl">'</span><span class="s1">./src/main.js</span><span class="dl">'</span>
+  <span class="p">},</span>
+  <span class="c1">// [[ 2. 配置webpack输出路径和命名规则 ]]</span>
+  <span class="na">output</span><span class="p">:</span> <span class="p">{</span>
+    <span class="na">path</span><span class="p">:</span> <span class="nx">config</span><span class="p">.</span><span class="nx">build</span><span class="p">.</span><span class="nx">assetsRoot</span><span class="p">,</span>
+    <span class="na">filename</span><span class="p">:</span> <span class="dl">'</span><span class="s1">[name].js</span><span class="dl">'</span><span class="p">,</span>
+    <span class="na">publicPath</span><span class="p">:</span> <span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">NODE_ENV</span> <span class="o">===</span> <span class="dl">'</span><span class="s1">production</span><span class="dl">'</span>
+      <span class="p">?</span> <span class="nx">config</span><span class="p">.</span><span class="nx">build</span><span class="p">.</span><span class="nx">assetsPublicPath</span>
+      <span class="p">:</span> <span class="nx">config</span><span class="p">.</span><span class="nx">dev</span><span class="p">.</span><span class="nx">assetsPublicPath</span>
+  <span class="p">},</span>
+  <span class="c1">// [[ 3. 配置模块resolve规则 ]]</span>
+  <span class="na">resolve</span><span class="p">:</span> <span class="p">{</span>
+    <span class="na">extensions</span><span class="p">:</span> <span class="p">[</span><span class="dl">'</span><span class="s1">.js</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">.vue</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">.json</span><span class="dl">'</span><span class="p">],</span>
+    <span class="c1">// 创建路径别名</span>
+    <span class="na">alias</span><span class="p">:</span> <span class="p">{</span>
+      <span class="dl">'</span><span class="s1">vue$</span><span class="dl">'</span><span class="p">:</span> <span class="dl">'</span><span class="s1">vue/dist/vue.esm.js</span><span class="dl">'</span><span class="p">,</span>
+      <span class="dl">'</span><span class="s1">@</span><span class="dl">'</span><span class="p">:</span> <span class="nf">resolve</span><span class="p">(</span><span class="dl">'</span><span class="s1">src</span><span class="dl">'</span><span class="p">)</span>
+    <span class="p">}</span>
+  <span class="p">},</span>
+  <span class="c1">// [[ 4. 配置不同类型模块的处理规则 ]]</span>
+  <span class="na">module</span><span class="p">:</span> <span class="p">{</span>
+    <span class="na">rules</span><span class="p">:</span> <span class="p">[</span>
+      <span class="p">{</span>
+        <span class="na">test</span><span class="p">:</span> <span class="sr">/</span><span class="se">\.</span><span class="sr">vue$/</span><span class="p">,</span>
+        <span class="na">loader</span><span class="p">:</span> <span class="dl">'</span><span class="s1">vue-loader</span><span class="dl">'</span><span class="p">,</span>
+        <span class="na">options</span><span class="p">:</span> <span class="nx">vueLoaderConfig</span>
+      <span class="p">},</span>
+      <span class="p">{</span>
+        <span class="na">test</span><span class="p">:</span> <span class="sr">/</span><span class="se">\.</span><span class="sr">js$/</span><span class="p">,</span>
+        <span class="na">loader</span><span class="p">:</span> <span class="dl">'</span><span class="s1">babel-loader</span><span class="dl">'</span><span class="p">,</span>
+        <span class="na">include</span><span class="p">:</span> <span class="p">[</span><span class="nf">resolve</span><span class="p">(</span><span class="dl">'</span><span class="s1">src</span><span class="dl">'</span><span class="p">),</span> <span class="nf">resolve</span><span class="p">(</span><span class="dl">'</span><span class="s1">test</span><span class="dl">'</span><span class="p">)]</span>
+      <span class="p">},</span>
+      <span class="p">{</span>
+        <span class="na">test</span><span class="p">:</span> <span class="sr">/</span><span class="se">\.(</span><span class="sr">png|jpe</span><span class="se">?</span><span class="sr">g|gif|svg</span><span class="se">)(\?</span><span class="sr">.*</span><span class="se">)?</span><span class="sr">$/</span><span class="p">,</span>
+        <span class="na">loader</span><span class="p">:</span> <span class="dl">'</span><span class="s1">url-loader</span><span class="dl">'</span><span class="p">,</span>
+        <span class="na">options</span><span class="p">:</span> <span class="p">{</span>
+          <span class="na">limit</span><span class="p">:</span> <span class="mi">10000</span><span class="p">,</span>
+          <span class="na">name</span><span class="p">:</span> <span class="nx">utils</span><span class="p">.</span><span class="nf">assetsPath</span><span class="p">(</span><span class="dl">'</span><span class="s1">img/[name].[hash:7].[ext]</span><span class="dl">'</span><span class="p">)</span>
+        <span class="p">}</span>
+      <span class="p">},</span>
+      <span class="p">{</span>
+        <span class="na">test</span><span class="p">:</span> <span class="sr">/</span><span class="se">\.(</span><span class="sr">woff2</span><span class="se">?</span><span class="sr">|eot|ttf|otf</span><span class="se">)(\?</span><span class="sr">.*</span><span class="se">)?</span><span class="sr">$/</span><span class="p">,</span>
+        <span class="na">loader</span><span class="p">:</span> <span class="dl">'</span><span class="s1">url-loader</span><span class="dl">'</span><span class="p">,</span>
+        <span class="na">options</span><span class="p">:</span> <span class="p">{</span>
+          <span class="na">limit</span><span class="p">:</span> <span class="mi">10000</span><span class="p">,</span>
+          <span class="na">name</span><span class="p">:</span> <span class="nx">utils</span><span class="p">.</span><span class="nf">assetsPath</span><span class="p">(</span><span class="dl">'</span><span class="s1">fonts/[name].[hash:7].[ext]</span><span class="dl">'</span><span class="p">)</span>
+        <span class="p">}</span>
+      <span class="p">}</span>
+    <span class="p">]</span>
+  <span class="p">}</span>
+<span class="p">}</span>
+
+</code></pre></div></div>
+<h2 id="开发环境">开发环境</h2>
+<h3 id="builddev-serverjs">build/dev-server.js</h3>
+<p>执行<code class="language-plaintext highlighter-rouge">npm run dev</code>首先运行dev-server.js这个文件。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">// [[ 1. 检查node和npm的版本 ]]</span>
+<span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">./check-versions</span><span class="dl">'</span><span class="p">)()</span>
+
+<span class="c1">// [[ 2. 引入相关插件和配置 ]]</span>
+<span class="c1">// 获取配置，获取配置中设置的环境变量</span>
+<span class="kd">var</span> <span class="nx">config</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">../config</span><span class="dl">'</span><span class="p">)</span>
+<span class="k">if </span><span class="p">(</span><span class="o">!</span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">NODE_ENV</span><span class="p">)</span> <span class="p">{</span>
+  <span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">NODE_ENV</span> <span class="o">=</span> <span class="nx">JSON</span><span class="p">.</span><span class="nf">parse</span><span class="p">(</span><span class="nx">config</span><span class="p">.</span><span class="nx">dev</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">NODE_ENV</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="kd">var</span> <span class="nx">opn</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">opn</span><span class="dl">'</span><span class="p">)</span> <span class="c1">// 用于打开默认浏览器打开localhost:端口</span>
+<span class="kd">var</span> <span class="nx">path</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">path</span><span class="dl">'</span><span class="p">)</span>
+<span class="kd">var</span> <span class="nx">express</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">express</span><span class="dl">'</span><span class="p">)</span>
+<span class="kd">var</span> <span class="nx">webpack</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">webpack</span><span class="dl">'</span><span class="p">)</span>
+<span class="kd">var</span> <span class="nx">proxyMiddleware</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">http-proxy-middleware</span><span class="dl">'</span><span class="p">)</span> <span class="c1">// 一个express中间件，用于将http请求代理到其他服务器</span>
+<span class="kd">var</span> <span class="nx">webpackConfig</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">./webpack.dev.conf</span><span class="dl">'</span><span class="p">)</span>
+
+<span class="c1">// 设置监听端口</span>
+<span class="kd">var</span> <span class="nx">port</span> <span class="o">=</span> <span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">PORT</span> <span class="o">||</span> <span class="nx">config</span><span class="p">.</span><span class="nx">dev</span><span class="p">.</span><span class="nx">port</span>
+<span class="c1">// 设置是否自动打开浏览器</span>
+<span class="kd">var</span> <span class="nx">autoOpenBrowser</span> <span class="o">=</span> <span class="o">!!</span><span class="nx">config</span><span class="p">.</span><span class="nx">dev</span><span class="p">.</span><span class="nx">autoOpenBrowser</span>
+<span class="c1">// 定义HTTP代理表</span>
+<span class="c1">// https://github.com/chimurai/http-proxy-middleware</span>
+<span class="kd">var</span> <span class="nx">proxyTable</span> <span class="o">=</span> <span class="nx">config</span><span class="p">.</span><span class="nx">dev</span><span class="p">.</span><span class="nx">proxyTable</span>
+
+<span class="c1">// [[ 3. 创建express服务器和webpack编译器 ]]</span>
+<span class="kd">var</span> <span class="nx">app</span> <span class="o">=</span> <span class="nf">express</span><span class="p">()</span>
+<span class="kd">var</span> <span class="nx">compiler</span> <span class="o">=</span> <span class="nf">webpack</span><span class="p">(</span><span class="nx">webpackConfig</span><span class="p">)</span>
+
+<span class="c1">// [[ 4. 配置开发中间件和热重载中间件 ]]</span>
+<span class="kd">var</span> <span class="nx">devMiddleware</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">webpack-dev-middleware</span><span class="dl">'</span><span class="p">)(</span><span class="nx">compiler</span><span class="p">,</span> <span class="p">{</span>
+  <span class="na">publicPath</span><span class="p">:</span> <span class="nx">webpackConfig</span><span class="p">.</span><span class="nx">output</span><span class="p">.</span><span class="nx">publicPath</span><span class="p">,</span>
+  <span class="na">quiet</span><span class="p">:</span> <span class="kc">true</span>
+<span class="p">})</span>
+
+<span class="kd">var</span> <span class="nx">hotMiddleware</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">webpack-hot-middleware</span><span class="dl">'</span><span class="p">)(</span><span class="nx">compiler</span><span class="p">,</span> <span class="p">{</span>
+  <span class="na">log</span><span class="p">:</span> <span class="p">()</span> <span class="o">=&gt;</span> <span class="p">{}</span>
+<span class="p">})</span>
+<span class="c1">// 当html-webpack-plugin模版文件发生改变，强制页面重载</span>
+<span class="nx">compiler</span><span class="p">.</span><span class="nf">plugin</span><span class="p">(</span><span class="dl">'</span><span class="s1">compilation</span><span class="dl">'</span><span class="p">,</span> <span class="nf">function </span><span class="p">(</span><span class="nx">compilation</span><span class="p">)</span> <span class="p">{</span>
+  <span class="nx">compilation</span><span class="p">.</span><span class="nf">plugin</span><span class="p">(</span><span class="dl">'</span><span class="s1">html-webpack-plugin-after-emit</span><span class="dl">'</span><span class="p">,</span> <span class="nf">function </span><span class="p">(</span><span class="nx">data</span><span class="p">,</span> <span class="nx">cb</span><span class="p">)</span> <span class="p">{</span>
+    <span class="nx">hotMiddleware</span><span class="p">.</span><span class="nf">publish</span><span class="p">({</span> <span class="na">action</span><span class="p">:</span> <span class="dl">'</span><span class="s1">reload</span><span class="dl">'</span> <span class="p">})</span>
+    <span class="nf">cb</span><span class="p">()</span>
+  <span class="p">})</span>
+<span class="p">})</span>
+
+<span class="c1">// [[ 5. 挂载代理服务和中间件 ]]</span>
+<span class="nb">Object</span><span class="p">.</span><span class="nf">keys</span><span class="p">(</span><span class="nx">proxyTable</span><span class="p">).</span><span class="nf">forEach</span><span class="p">(</span><span class="nf">function </span><span class="p">(</span><span class="nx">context</span><span class="p">)</span> <span class="p">{</span>
+  <span class="kd">var</span> <span class="nx">options</span> <span class="o">=</span> <span class="nx">proxyTable</span><span class="p">[</span><span class="nx">context</span><span class="p">]</span>
+  <span class="k">if </span><span class="p">(</span><span class="k">typeof</span> <span class="nx">options</span> <span class="o">===</span> <span class="dl">'</span><span class="s1">string</span><span class="dl">'</span><span class="p">)</span> <span class="p">{</span>
+    <span class="nx">options</span> <span class="o">=</span> <span class="p">{</span> <span class="na">target</span><span class="p">:</span> <span class="nx">options</span> <span class="p">}</span>
+  <span class="p">}</span>
+  <span class="nx">app</span><span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="nf">proxyMiddleware</span><span class="p">(</span><span class="nx">options</span><span class="p">.</span><span class="nx">filter</span> <span class="o">||</span> <span class="nx">context</span><span class="p">,</span> <span class="nx">options</span><span class="p">))</span>
+<span class="p">})</span>
+
+<span class="c1">// 重定向不存在的URL</span>
+<span class="nx">app</span><span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">connect-history-api-fallback</span><span class="dl">'</span><span class="p">)())</span>
+
+<span class="c1">// 使用开发中间件，即把webpack编译后输出到内存中的文件资源挂到express服务器上</span>
+<span class="nx">app</span><span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="nx">devMiddleware</span><span class="p">)</span>
+
+<span class="c1">// 挂载热重载</span>
+<span class="nx">app</span><span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="nx">hotMiddleware</span><span class="p">)</span>
+
+<span class="c1">// [[ 6. 配置静态资源 ]]</span>
+<span class="kd">var</span> <span class="nx">staticPath</span> <span class="o">=</span> <span class="nx">path</span><span class="p">.</span><span class="nx">posix</span><span class="p">.</span><span class="nf">join</span><span class="p">(</span><span class="nx">config</span><span class="p">.</span><span class="nx">dev</span><span class="p">.</span><span class="nx">assetsPublicPath</span><span class="p">,</span> <span class="nx">config</span><span class="p">.</span><span class="nx">dev</span><span class="p">.</span><span class="nx">assetsSubDirectory</span><span class="p">)</span>
+<span class="nx">app</span><span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="nx">staticPath</span><span class="p">,</span> <span class="nx">express</span><span class="p">.</span><span class="nf">static</span><span class="p">(</span><span class="dl">'</span><span class="s1">./static</span><span class="dl">'</span><span class="p">))</span>
+
+<span class="c1">// [[ 7. 启动服务器监听特定端口]]</span>
+<span class="kd">var</span> <span class="nx">uri</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">http://localhost:</span><span class="dl">'</span> <span class="o">+</span> <span class="nx">port</span>
+
+<span class="kd">var</span> <span class="nx">_resolve</span>
+<span class="kd">var</span> <span class="nx">readyPromise</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">Promise</span><span class="p">(</span><span class="nx">resolve</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="nx">_resolve</span> <span class="o">=</span> <span class="nx">resolve</span>
+<span class="p">})</span>
+
+<span class="c1">// [[ 8. 打开默认浏览器打开localhost:端口 ]]</span>
+<span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="dl">'</span><span class="s1">&gt; Starting dev server...</span><span class="dl">'</span><span class="p">)</span>
+<span class="nx">devMiddleware</span><span class="p">.</span><span class="nf">waitUntilValid</span><span class="p">(()</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="dl">'</span><span class="s1">&gt; Listening at </span><span class="dl">'</span> <span class="o">+</span> <span class="nx">uri</span> <span class="o">+</span> <span class="dl">'</span><span class="se">\n</span><span class="dl">'</span><span class="p">)</span>
+  <span class="c1">// when env is testing, don't need open it</span>
+  <span class="k">if </span><span class="p">(</span><span class="nx">autoOpenBrowser</span> <span class="o">&amp;&amp;</span> <span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">NODE_ENV</span> <span class="o">!==</span> <span class="dl">'</span><span class="s1">testing</span><span class="dl">'</span><span class="p">)</span> <span class="p">{</span>
+    <span class="nf">opn</span><span class="p">(</span><span class="nx">uri</span><span class="p">)</span>
+  <span class="p">}</span>
+  <span class="nf">_resolve</span><span class="p">()</span>
+<span class="p">})</span>
+
+<span class="c1">// 监听端口</span>
+<span class="kd">var</span> <span class="nx">server</span> <span class="o">=</span> <span class="nx">app</span><span class="p">.</span><span class="nf">listen</span><span class="p">(</span><span class="nx">port</span><span class="p">)</span>
+
+<span class="nx">module</span><span class="p">.</span><span class="nx">exports</span> <span class="o">=</span> <span class="p">{</span>
+  <span class="na">ready</span><span class="p">:</span> <span class="nx">readyPromise</span><span class="p">,</span>
+  <span class="na">close</span><span class="p">:</span> <span class="p">()</span> <span class="o">=&gt;</span> <span class="p">{</span>
+    <span class="nx">server</span><span class="p">.</span><span class="nf">close</span><span class="p">()</span>
+  <span class="p">}</span>
+<span class="p">}</span>
+
+</code></pre></div></div>
+<h3 id="其他配置文件">其他配置文件</h3>
+<ul>
+  <li>build/webpack.dev.conf.js：在webpack.base.conf的基础上完善了开发环境中需要的配置，如合并配置文件、更友好地输出webpack的警告信息等</li>
+  <li>build/utils.js：配置静态资源路径，pei z样式的加载器cssLoaders和styleLoaders</li>
+  <li>build/vue.loader.conf.js：配置了css加载器和编译css之后自动添加前缀(autoprefixer)</li>
+</ul>
+
+<h2 id="生产环境">生产环境</h2>
+<h3 id="buildbuildjs">build/build.js</h3>
+<p>执行<code class="language-plaintext highlighter-rouge">npm run build</code>首先运行build.js这个文件。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">// [[ 1. 检查NodeJS和npm的版本 ]]</span>
+<span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">./check-versions</span><span class="dl">'</span><span class="p">)()</span>
+
+<span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">NODE_ENV</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">production</span><span class="dl">'</span>
+
+<span class="kd">var</span> <span class="nx">ora</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">ora</span><span class="dl">'</span><span class="p">)</span> <span class="c1">// 用于开启loading动画</span>
+<span class="kd">var</span> <span class="nx">rm</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">rimraf</span><span class="dl">'</span><span class="p">)</span>
+<span class="kd">var</span> <span class="nx">path</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">path</span><span class="dl">'</span><span class="p">)</span>
+<span class="kd">var</span> <span class="nx">chalk</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">chalk</span><span class="dl">'</span><span class="p">)</span>
+<span class="kd">var</span> <span class="nx">webpack</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">webpack</span><span class="dl">'</span><span class="p">)</span>
+<span class="kd">var</span> <span class="nx">config</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">../config</span><span class="dl">'</span><span class="p">)</span>
+<span class="kd">var</span> <span class="nx">webpackConfig</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">./webpack.prod.conf</span><span class="dl">'</span><span class="p">)</span>
+
+<span class="c1">// [[ 2. 开启loading动画 ]]</span>
+<span class="kd">var</span> <span class="nx">spinner</span> <span class="o">=</span> <span class="nf">ora</span><span class="p">(</span><span class="dl">'</span><span class="s1">building for production...</span><span class="dl">'</span><span class="p">)</span>
+<span class="nx">spinner</span><span class="p">.</span><span class="nf">start</span><span class="p">()</span>
+
+<span class="c1">// [[ 3. 删除创建打包的目标文件夹]]</span>
+<span class="nf">rm</span><span class="p">(</span><span class="nx">path</span><span class="p">.</span><span class="nf">join</span><span class="p">(</span><span class="nx">config</span><span class="p">.</span><span class="nx">build</span><span class="p">.</span><span class="nx">assetsRoot</span><span class="p">,</span> <span class="nx">config</span><span class="p">.</span><span class="nx">build</span><span class="p">.</span><span class="nx">assetsSubDirectory</span><span class="p">),</span> <span class="nx">err</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="k">if </span><span class="p">(</span><span class="nx">err</span><span class="p">)</span> <span class="k">throw</span> <span class="nx">err</span>
+  <span class="c1">// [[ 4. webpack编译 ]]</span>
+  <span class="nf">webpack</span><span class="p">(</span><span class="nx">webpackConfig</span><span class="p">,</span> <span class="nf">function </span><span class="p">(</span><span class="nx">err</span><span class="p">,</span> <span class="nx">stats</span><span class="p">)</span> <span class="p">{</span>
+    <span class="nx">spinner</span><span class="p">.</span><span class="nf">stop</span><span class="p">()</span>
+    <span class="k">if </span><span class="p">(</span><span class="nx">err</span><span class="p">)</span> <span class="k">throw</span> <span class="nx">err</span>
+    <span class="c1">// 输出相关信息</span>
+    <span class="nx">process</span><span class="p">.</span><span class="nx">stdout</span><span class="p">.</span><span class="nf">write</span><span class="p">(</span><span class="nx">stats</span><span class="p">.</span><span class="nf">toString</span><span class="p">({</span>
+      <span class="na">colors</span><span class="p">:</span> <span class="kc">true</span><span class="p">,</span>
+      <span class="na">modules</span><span class="p">:</span> <span class="kc">false</span><span class="p">,</span>
+      <span class="na">children</span><span class="p">:</span> <span class="kc">false</span><span class="p">,</span>
+      <span class="na">chunks</span><span class="p">:</span> <span class="kc">false</span><span class="p">,</span>
+      <span class="na">chunkModules</span><span class="p">:</span> <span class="kc">false</span>
+    <span class="p">})</span> <span class="o">+</span> <span class="dl">'</span><span class="se">\n\n</span><span class="dl">'</span><span class="p">)</span>
+
+    <span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="nx">chalk</span><span class="p">.</span><span class="nf">cyan</span><span class="p">(</span><span class="dl">'</span><span class="s1">  Build complete.</span><span class="se">\n</span><span class="dl">'</span><span class="p">))</span>
+    <span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="nx">chalk</span><span class="p">.</span><span class="nf">yellow</span><span class="p">(</span>
+      <span class="dl">'</span><span class="s1">  Tip: built files are meant to be served over an HTTP server.</span><span class="se">\n</span><span class="dl">'</span> <span class="o">+</span>
+      <span class="dl">'</span><span class="s1">  Opening index.html over file:// won</span><span class="se">\'</span><span class="s1">t work.</span><span class="se">\n</span><span class="dl">'</span>
+    <span class="p">))</span>
+  <span class="p">})</span>
+<span class="p">})</span>
+</code></pre></div></div>
+<h3 id="其他配置文件-1">其他配置文件</h3>
+<ul>
+  <li>build/webpack.prod.conf.js：在webpack.base.conf的基础上完善了生产环境中需要的配置，如合并基础的webpack配置、配置webpack的输出、丑化压缩代码、抽离css文件等</li>
+</ul>
+
+<h2 id="参考">参考</h2>
+<ul>
+  <li><a href="https://zhaoda.gitbooks.io/webpack/content/">webpack中文指南</a></li>
+  <li><a href="https://github.com/hehongwei44/my-blog/issues/205">vue-cli的webpack模板项目配置文件分析</a></li>
+</ul>
+
+<h2 id="题外话">题外话</h2>
+<p>评论系统换成了最近颇受关注的<a href="https://imsun.net/posts/gitment-introduction/">Gitment</a> 目前看来很赞^ ^</p>
+
+  </div><a class="u-url" href="/build-tool/2017/07/09/webpack-2.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Happy Mei</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Happy Mei</li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/happy-mei"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#github"></use></svg> <span class="username">happy-mei</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>A frontend developer&#39;s blog</p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

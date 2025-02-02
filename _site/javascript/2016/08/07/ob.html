@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>JavaScript学习笔记之对象及继承 | Happy Mei</title>
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="JavaScript学习笔记之对象及继承" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="对象属性 　　ES5中有两种属性，数据属性和访问器属性。 　　数据属性包括[[writable]]（能否修改属性的值）、[[value]]等等； 　　访问器属性包括[[Configurable]]（能否通过delete删除属性、能否修改属性的特性）、[[Enumerable]]（能否通过for-in循环返回属性）、[[Get]]、[Set]] 　　要修改属性则使用Object.defineProperty()，这个方法接收三个参数：属性所在的对象、属性的名字和一个描述符对象。其中描述符对象的属性必须是：configurable、enumerable、writable和value。如下面的代码 ``` js var person = {}; Object.defineProperty(person, “name”, { configurable: false, value: “Nicholas” });" />
+<meta property="og:description" content="对象属性 　　ES5中有两种属性，数据属性和访问器属性。 　　数据属性包括[[writable]]（能否修改属性的值）、[[value]]等等； 　　访问器属性包括[[Configurable]]（能否通过delete删除属性、能否修改属性的特性）、[[Enumerable]]（能否通过for-in循环返回属性）、[[Get]]、[Set]] 　　要修改属性则使用Object.defineProperty()，这个方法接收三个参数：属性所在的对象、属性的名字和一个描述符对象。其中描述符对象的属性必须是：configurable、enumerable、writable和value。如下面的代码 ``` js var person = {}; Object.defineProperty(person, “name”, { configurable: false, value: “Nicholas” });" />
+<link rel="canonical" href="http://localhost:4000/javascript/2016/08/07/ob.html" />
+<meta property="og:url" content="http://localhost:4000/javascript/2016/08/07/ob.html" />
+<meta property="og:site_name" content="Happy Mei" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2016-08-07T12:37:00+12:00" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="JavaScript学习笔记之对象及继承" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2016-08-07T12:37:00+12:00","datePublished":"2016-08-07T12:37:00+12:00","description":"对象属性 　　ES5中有两种属性，数据属性和访问器属性。 　　数据属性包括[[writable]]（能否修改属性的值）、[[value]]等等； 　　访问器属性包括[[Configurable]]（能否通过delete删除属性、能否修改属性的特性）、[[Enumerable]]（能否通过for-in循环返回属性）、[[Get]]、[Set]] 　　要修改属性则使用Object.defineProperty()，这个方法接收三个参数：属性所在的对象、属性的名字和一个描述符对象。其中描述符对象的属性必须是：configurable、enumerable、writable和value。如下面的代码 ``` js var person = {}; Object.defineProperty(person, “name”, { configurable: false, value: “Nicholas” });","headline":"JavaScript学习笔记之对象及继承","mainEntityOfPage":{"@type":"WebPage","@id":"http://localhost:4000/javascript/2016/08/07/ob.html"},"url":"http://localhost:4000/javascript/2016/08/07/ob.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/assets/main.css"><link type="application/atom+xml" rel="alternate" href="http://localhost:4000/feed.xml" title="Happy Mei" /></head>
+<body><header class="site-header" role="banner">
+
+  <div class="wrapper"><a class="site-title" rel="author" href="/">Happy Mei</a><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="/about/">About</a></div>
+      </nav></div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">JavaScript学习笔记之对象及继承</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2016-08-07T12:37:00+12:00" itemprop="datePublished">Aug 7, 2016
+      </time></p>
+  </header>
+
+  <div class="post-content e-content" itemprop="articleBody">
+    <h2 id="对象属性">对象属性</h2>
+<p>　　ES5中有两种属性，数据属性和访问器属性。
+<!--more-->
+　　数据属性包括[[writable]]（能否修改属性的值）、[[value]]等等；
+　　访问器属性包括[[Configurable]]（能否通过delete删除属性、能否修改属性的特性）、[[Enumerable]]（能否通过for-in循环返回属性）、[[Get]]、[Set]]
+　　要修改属性则使用Object.defineProperty()，这个方法接收三个参数：属性所在的对象、属性的名字和一个描述符对象。其中描述符对象的属性必须是：configurable、enumerable、writable和value。如下面的代码</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">var</span> <span class="nx">person</span> <span class="o">=</span> <span class="p">{};</span>
+<span class="nb">Object</span><span class="p">.</span><span class="nf">defineProperty</span><span class="p">(</span><span class="nx">person</span><span class="p">,</span> <span class="dl">"</span><span class="s2">name</span><span class="dl">"</span><span class="p">,</span> <span class="p">{</span>
+	<span class="na">configurable</span><span class="p">:</span> <span class="kc">false</span><span class="p">,</span>
+	<span class="na">value</span><span class="p">:</span> <span class="dl">"</span><span class="s2">Nicholas</span><span class="dl">"</span>
+<span class="p">});</span>
+
+<span class="nf">alert</span><span class="p">(</span><span class="nx">person</span><span class="p">.</span><span class="nx">name</span><span class="p">);</span> <span class="c1">//"Nicholas"</span>
+<span class="k">delete</span> <span class="nx">person</span><span class="p">.</span><span class="nx">name</span><span class="p">;</span>
+<span class="nf">alert</span><span class="p">(</span><span class="nx">person</span><span class="p">.</span><span class="nx">name</span><span class="p">);</span> <span class="c1">//"Nicholas"</span>
+</code></pre></div></div>
+
+<p>　　也可以使用Object.defineProperties()定义多个属性</p>
+
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">var</span> <span class="nx">book</span> <span class="o">=</span> <span class="p">{};</span>
+<span class="nb">Object</span><span class="p">.</span><span class="nf">defineProperties</span><span class="p">(</span><span class="nx">book</span><span class="p">,{</span>
+	<span class="na">_year</span><span class="p">:</span> <span class="p">{</span>
+		<span class="na">value</span><span class="p">:</span> <span class="mi">2004</span>
+	<span class="p">},</span>
+	<span class="na">edition</span><span class="p">:</span> <span class="p">{</span>
+		<span class="na">value</span><span class="p">:</span> <span class="mi">1</span>
+	<span class="p">},</span>
+	<span class="na">year</span><span class="p">:</span> <span class="p">{</span>
+		<span class="na">get</span><span class="p">:</span> <span class="kd">function</span><span class="p">(){</span>
+			<span class="k">return</span> <span class="k">this</span><span class="p">.</span><span class="nx">_year</span><span class="p">;</span>
+		<span class="p">},</span>
+		<span class="na">set</span><span class="p">:</span> <span class="kd">function</span><span class="p">(</span><span class="nx">newValue</span><span class="p">){</span>
+			<span class="k">if</span><span class="p">(</span><span class="nx">newValue</span> <span class="o">&gt;</span> <span class="mi">2004</span><span class="p">)</span> <span class="p">{</span>
+				<span class="k">this</span><span class="p">.</span><span class="nx">_year</span> <span class="o">=</span> <span class="nx">newValue</span><span class="p">;</span>
+				<span class="k">this</span><span class="p">.</span><span class="nx">edition</span> <span class="o">+=</span> <span class="nx">newValue</span> <span class="o">-</span> <span class="mi">2004</span><span class="p">;</span>
+			<span class="p">}</span>
+		<span class="p">}</span>
+	<span class="p">}</span>
+<span class="p">});</span>
+</code></pre></div></div>
+
+<h2 id="创建对象">创建对象</h2>
+
+<h3 id="工厂模式">工厂模式</h3>
+
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">function</span> <span class="nf">createPerson</span><span class="p">(</span><span class="nx">name</span><span class="p">,</span> <span class="nx">age</span><span class="p">,</span> <span class="nx">job</span><span class="p">){</span>
+	<span class="kd">var</span> <span class="nx">o</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">Object</span><span class="p">();</span>
+	<span class="nx">o</span><span class="p">.</span><span class="nx">name</span> <span class="o">=</span> <span class="nx">name</span><span class="p">;</span>
+	<span class="nx">o</span><span class="p">.</span><span class="nx">age</span> <span class="o">=</span> <span class="nx">age</span><span class="p">;</span>
+	<span class="nx">o</span><span class="p">.</span><span class="nx">job</span> <span class="o">=</span> <span class="nx">job</span><span class="p">;</span>
+	<span class="nx">o</span><span class="p">.</span><span class="nx">sayName</span> <span class="o">=</span> <span class="kd">function</span><span class="p">(){</span>
+		<span class="nf">alert</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">name</span><span class="p">);</span>
+	<span class="p">};</span>
+	<span class="k">return</span> <span class="nx">o</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="kd">var</span> <span class="nx">person1</span> <span class="o">=</span> <span class="nf">createPerson</span><span class="p">(</span><span class="dl">"</span><span class="s2">Nicholas</span><span class="dl">"</span><span class="p">,</span> <span class="mi">29</span><span class="p">,</span> <span class="dl">"</span><span class="s2">Software Engineer</span><span class="dl">"</span><span class="p">);</span>
+<span class="kd">var</span> <span class="nx">person2</span> <span class="o">=</span> <span class="nf">createPerson</span><span class="p">(</span><span class="dl">"</span><span class="s2">Greg</span><span class="dl">"</span><span class="p">,</span> <span class="mi">27</span><span class="p">,</span> <span class="dl">"</span><span class="s2">Doctor</span><span class="dl">"</span><span class="p">);</span>
+</code></pre></div></div>
+<p>　　抽象了出案件具体对象的过程，每次调用函数会返回一个对象</p>
+
+<h3 id="构造函数模式">构造函数模式</h3>
+
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">function</span> <span class="nf">Person</span><span class="p">(</span><span class="nx">name</span><span class="p">,</span> <span class="nx">age</span><span class="p">,</span> <span class="nx">job</span><span class="p">){</span>
+	<span class="k">this</span><span class="p">.</span><span class="nx">name</span> <span class="o">=</span> <span class="nx">name</span><span class="p">;</span>
+	<span class="k">this</span><span class="p">.</span><span class="nx">age</span> <span class="o">=</span> <span class="nx">age</span><span class="p">;</span>
+	<span class="k">this</span><span class="p">.</span><span class="nx">job</span> <span class="o">=</span> <span class="nx">job</span><span class="p">;</span>
+	<span class="k">this</span><span class="p">.</span><span class="nx">sayName</span> <span class="o">=</span> <span class="kd">function</span><span class="p">(){</span>
+		<span class="nf">alert</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">name</span><span class="p">);</span>
+	<span class="p">};</span>
+<span class="p">}</span>
+<span class="kd">var</span> <span class="nx">person1</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">Person</span><span class="p">(</span><span class="dl">"</span><span class="s2">Nicholas</span><span class="dl">"</span><span class="p">,</span> <span class="mi">29</span><span class="p">,</span> <span class="dl">"</span><span class="s2">Software Engineer</span><span class="dl">"</span><span class="p">);</span>
+<span class="kd">var</span> <span class="nx">person2</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">Person</span><span class="p">(</span><span class="dl">"</span><span class="s2">Greg</span><span class="dl">"</span><span class="p">,</span> <span class="mi">27</span><span class="p">,</span> <span class="dl">"</span><span class="s2">Doctor</span><span class="dl">"</span><span class="p">);</span>
+
+<span class="nf">alert</span><span class="p">(</span><span class="nx">person1</span><span class="p">.</span><span class="kd">constructor</span> <span class="o">==</span> <span class="nx">Person</span><span class="p">);</span><span class="c1">//true</span>
+<span class="nf">alert</span><span class="p">(</span><span class="nx">person1</span> <span class="k">instanceof</span> <span class="nb">Object</span><span class="p">);</span><span class="c1">//true</span>
+<span class="nf">alert</span><span class="p">(</span><span class="nx">person1</span> <span class="k">instanceof</span> <span class="nx">Person</span><span class="p">);</span><span class="c1">//true</span>
+</code></pre></div></div>
+<p>　　构造函数没有显性地创建对象；直接将属性和方法赋给了this对象；没有return语句。
+　　创建实例的步骤是这样的：创建一个新对象；将构造函数的作用于赋给新对象（this指向这个新对象）；执行构造函数中的代码；返回新对象。
+　　我们也可以将构造函数当做函数：</p>
+
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nc">Person</span><span class="p">(</span><span class="dl">"</span><span class="s2">Greg</span><span class="dl">"</span><span class="p">,</span> <span class="mi">27</span><span class="p">,</span> <span class="dl">"</span><span class="s2">Doctor</span><span class="dl">"</span><span class="p">);</span>
+<span class="nb">window</span><span class="p">.</span><span class="nf">sayName</span><span class="p">();</span> <span class="c1">//"Greg"</span>
+
+<span class="c1">//在另一个对象的作用域中调用</span>
+<span class="kd">var</span> <span class="nx">o</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">Object</span><span class="p">();</span>
+<span class="nx">Person</span><span class="p">.</span><span class="nf">call</span><span class="p">(</span><span class="nx">o</span><span class="p">,</span> <span class="dl">"</span><span class="s2">Kristen</span><span class="dl">"</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="dl">"</span><span class="s2">Nurse</span><span class="dl">"</span><span class="p">);</span>
+<span class="nx">o</span><span class="p">.</span><span class="nf">sayName</span><span class="p">();</span>
+</code></pre></div></div>
+<p>　　而构造函数的主要问题就是，每个方法都要在每个实例上重新创建一遍，不同实例上的同名函数是不相等的。</p>
+
+<h3 id="原型对象">原型对象</h3>
+
+<p>　　原型对象的好处是可以让所有对象实例共享它所包含的属性和方法。即不必在构造函数中定义对象实例的信息，而是可以将这些信息直接添加到原型对象中。
+看下面的代码</p>
+
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">function</span> <span class="nf">Person</span><span class="p">(){}</span>
+<span class="nx">Person</span><span class="p">.</span><span class="nx">prototype</span> <span class="o">=</span> <span class="p">{</span>
+	<span class="na">name</span> <span class="p">:</span> <span class="dl">"</span><span class="s2">Nicholas</span><span class="dl">"</span><span class="p">,</span>
+	<span class="na">age</span> <span class="p">:</span> <span class="mi">29</span><span class="p">,</span>
+	<span class="na">job</span> <span class="p">:</span> <span class="dl">"</span><span class="s2">Software Engineer</span><span class="dl">"</span><span class="p">,</span>
+	<span class="na">sayName</span> <span class="p">:</span> <span class="kd">function</span><span class="p">(){</span>
+		<span class="nf">alert</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">name</span><span class="p">);</span>
+	<span class="p">}</span>
+<span class="p">};</span>
+
+<span class="kd">var</span> <span class="nx">Person1</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">Person</span><span class="p">();</span>
+<span class="kd">var</span> <span class="nx">Person2</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">Person</span><span class="p">();</span>
+
+<span class="nf">alert</span><span class="p">(</span><span class="nx">person1</span><span class="p">.</span><span class="nf">hasOwnProperty</span><span class="p">(</span><span class="dl">"</span><span class="s2">name</span><span class="dl">"</span><span class="p">));</span><span class="c1">//false</span>
+<span class="nf">alert</span><span class="p">(</span><span class="dl">"</span><span class="s2">name</span><span class="dl">"</span> <span class="k">in</span> <span class="nx">Person1</span><span class="p">);</span><span class="c1">//true</span>
+
+<span class="nx">person1</span><span class="p">.</span><span class="nx">name</span> <span class="o">=</span> <span class="dl">"</span><span class="s2">Greg</span><span class="dl">"</span><span class="p">;</span>
+<span class="nf">alert</span><span class="p">(</span><span class="nx">person1</span><span class="p">.</span><span class="nx">name</span><span class="p">);</span><span class="c1">//"Greg"  ——来自实例</span>
+<span class="nf">alert</span><span class="p">(</span><span class="nf">hasPrototypeProperty</span><span class="p">(</span><span class="nx">person</span><span class="p">,</span> <span class="dl">"</span><span class="s2">name</span><span class="dl">"</span><span class="p">));</span><span class="c1">//false</span>
+<span class="nf">alert</span><span class="p">(</span><span class="nx">person1</span><span class="p">.</span><span class="nf">hasOwnProperty</span><span class="p">(</span><span class="dl">"</span><span class="s2">name</span><span class="dl">"</span><span class="p">));</span><span class="c1">//true</span>
+<span class="nf">alert</span><span class="p">(</span><span class="dl">"</span><span class="s2">name</span><span class="dl">"</span> <span class="k">in</span> <span class="nx">Person1</span><span class="p">);</span><span class="c1">//true</span>
+
+<span class="nf">alert</span><span class="p">(</span><span class="nx">person2</span><span class="p">.</span><span class="nx">name</span><span class="p">);</span><span class="c1">//"Nicholas"  ——来自原型</span>
+<span class="nf">alert</span><span class="p">(</span><span class="nx">person2</span><span class="p">.</span><span class="nf">hasOwnProperty</span><span class="p">(</span><span class="dl">"</span><span class="s2">name</span><span class="dl">"</span><span class="p">));</span><span class="c1">//false</span>
+<span class="nf">alert</span><span class="p">(</span><span class="dl">"</span><span class="s2">name</span><span class="dl">"</span> <span class="k">in</span> <span class="nx">Person1</span><span class="p">);</span><span class="c1">//true</span>
+
+<span class="k">delete</span> <span class="nx">person1</span><span class="p">.</span><span class="nx">name</span><span class="p">;</span>
+<span class="nf">alert</span><span class="p">(</span><span class="nx">person1</span><span class="p">.</span><span class="nx">name</span><span class="p">);</span><span class="c1">//"Nicholas"  ——来自原型</span>
+<span class="nf">alert</span><span class="p">(</span><span class="nx">person1</span><span class="p">.</span><span class="nf">hasOwnProperty</span><span class="p">(</span><span class="dl">"</span><span class="s2">name</span><span class="dl">"</span><span class="p">));</span><span class="c1">//false</span>
+<span class="nf">alert</span><span class="p">(</span><span class="dl">"</span><span class="s2">name</span><span class="dl">"</span> <span class="k">in</span> <span class="nx">Person1</span><span class="p">);</span><span class="c1">//true</span>
+</code></pre></div></div>
+<p>　　当然原型对象也有缺点：所有实例在默认情况下都取得相同的属性值，即共享性。这个问题尤其对于包含引用类型值的属性来说更为突出。
+　　所以，组合使用构造函数模式与原型模式是更好的选择。即在构造函数中定义实例属性，而所有实例共享的属性在原型中定义。</p>
+
+<h2 id="什么是原型链">什么是原型链</h2>
+<p>　　JavaScript主要是依靠原型链实现继承。
+　　什么是原型链？我们来看看构造函数、原型和实例的关系：每个构造函数都有一个原型对象，原型对象都包含一个指向构造函数的指针，而实例都包含一个指向原型对象的内部指针。看下面的代码</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">function</span> <span class="nf">SuperType</span><span class="p">(){</span>
+	<span class="k">this</span><span class="p">.</span><span class="nx">property</span> <span class="o">=</span> <span class="kc">true</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="nx">SuperType</span><span class="p">.</span><span class="nx">prototype</span><span class="p">.</span><span class="nx">getSuperValue</span> <span class="o">=</span> <span class="kd">function</span><span class="p">(){</span>
+	<span class="k">return</span> <span class="k">this</span><span class="p">.</span><span class="nx">property</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="kd">function</span> <span class="nf">SubType</span><span class="p">(){</span>
+	<span class="k">this</span><span class="p">.</span><span class="nx">subProperty</span> <span class="o">=</span> <span class="kc">false</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="c1">//继承了SuperType</span>
+<span class="nx">SubType</span><span class="p">.</span><span class="nx">prototype</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">SuperType</span><span class="p">();</span>
+<span class="nx">SubType</span><span class="p">.</span><span class="nx">prototype</span><span class="p">.</span><span class="nx">getSubValue</span> <span class="o">=</span> <span class="kd">function</span><span class="p">(){</span>
+	<span class="k">return</span> <span class="k">this</span><span class="p">.</span><span class="nx">subproperty</span><span class="p">;</span>
+<span class="p">};</span>
+
+<span class="kd">var</span> <span class="nx">instance</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">SubType</span><span class="p">();</span>
+<span class="nf">alert</span><span class="p">(</span><span class="nx">instance</span><span class="p">.</span><span class="nf">getSuperValue</span><span class="p">());</span> <span class="c1">//true</span>
+</code></pre></div></div>
+<p>　　instance.getSuperValue()调用时会经历三个步骤：</p>
+<ul>
+  <li>搜索实例；</li>
+  <li>搜索SubType.prototype；</li>
+  <li>搜索SuperType.prototype，最后一步才找到方法。</li>
+</ul>
+
+<p>　　而所有函数的默认原型都是Object的实例，所以完整的原型链如下图：
+<img src="http://img.blog.csdn.net/20160807001109843" alt="来自《JavaScript高级程序设计（第3版）》" />
+　　即<code class="language-plaintext highlighter-rouge">instance.__proto__</code>（instance的原型）指向SubType.prototype，<code class="language-plaintext highlighter-rouge">SubType.prototype.__proto__</code>指向SuperType.prototype，而<code class="language-plaintext highlighter-rouge">SuperType.prototype.__proto__</code>指向Object.prototype，最后<code class="language-plaintext highlighter-rouge">Object.prototype.__proto__</code>指向null。
+　　果然对象搞到头还是空啊！（开个玩笑==）</p>
+<h2 id="原型链的问题">原型链的问题</h2>
+<p>　　原型链可以用来实现继承，但它也存在一些问题。
+　　最主要的问题就是在创建原型对象中提及的，包含引用类型值的原型属性会被所有实例共享。</p>
+<h2 id="借用构造函数">借用构造函数</h2>
+<p>　　鉴于上面的问题，我们可以通过使用apply()和call()在新创建的对象上执行构造函数。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">function</span> <span class="nf">SuperType</span><span class="p">(){</span>
+	<span class="k">this</span><span class="p">.</span><span class="nx">colors</span> <span class="o">=</span> <span class="p">[</span><span class="dl">"</span><span class="s2">red</span><span class="dl">"</span><span class="p">,</span> <span class="dl">"</span><span class="s2">blue</span><span class="dl">"</span><span class="p">,</span> <span class="dl">"</span><span class="s2">green</span><span class="dl">"</span><span class="p">];</span>
+<span class="p">}</span>
+<span class="kd">function</span> <span class="nf">SubType</span><span class="p">(){</span>
+	<span class="nx">SuperType</span><span class="p">.</span><span class="nf">call</span><span class="p">(</span><span class="k">this</span><span class="p">);</span><span class="c1">//继承SuperType</span>
+<span class="p">}</span>
+
+<span class="kd">var</span> <span class="nx">instance1</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">SubType</span><span class="p">();</span>
+<span class="nx">instance1</span><span class="p">.</span><span class="nx">colors</span><span class="p">.</span><span class="nf">push</span><span class="p">(</span><span class="dl">"</span><span class="s2">black</span><span class="dl">"</span><span class="p">);</span>
+<span class="nf">alert</span><span class="p">(</span><span class="nx">instance1</span><span class="p">.</span><span class="nx">colors</span><span class="p">);</span> <span class="c1">//"red,blue,green,black"</span>
+
+<span class="kd">var</span> <span class="nx">instance2</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">SubType</span><span class="p">();</span>
+<span class="nf">alert</span><span class="p">(</span><span class="nx">instance2</span><span class="p">.</span><span class="nx">colors</span><span class="p">);</span> <span class="c1">//"red,blue,green"</span>
+</code></pre></div></div>
+<p>　　实际上，我们在新创建的SubType实例的环境下调用了SuperType构造函数。这样，SubType的每个实例就都会有自己的colors属性的副本了。</p>
+
+<p>　　此外，还有组合继承，原型式继承，寄生式继承等。脑袋内存有限，这里不再作探究。
+本文主要参考《JavaScript高级程序设计（第3版）》。</p>
+
+<h2 id="参考">参考</h2>
+<p>《JavaScript高级程序设计（第3版）》</p>
+
+<h3 id="友情链接">友情链接</h3>
+<p><a href="http://blog.csdn.net/SemineLee/article/details/52140233">前端重点知识整理（JavaScript）四：对象及继承</a></p>
+
+  </div><a class="u-url" href="/javascript/2016/08/07/ob.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Happy Mei</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Happy Mei</li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/happy-mei"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#github"></use></svg> <span class="username">happy-mei</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>A frontend developer&#39;s blog</p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

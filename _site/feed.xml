@@ -1,0 +1,1497 @@
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.4.1">Jekyll</generator><link href="http://localhost:4000/feed.xml" rel="self" type="application/atom+xml" /><link href="http://localhost:4000/" rel="alternate" type="text/html" /><updated>2025-02-02T20:38:56+13:00</updated><id>http://localhost:4000/feed.xml</id><title type="html">Happy Mei</title><subtitle>A frontend developer&apos;s blog</subtitle><entry><title type="html">Vite原理浅析</title><link href="http://localhost:4000/build-tool/2023/08/31/vite.html" rel="alternate" type="text/html" title="Vite原理浅析" /><published>2023-08-31T22:50:52+12:00</published><updated>2023-08-31T22:50:52+12:00</updated><id>http://localhost:4000/build-tool/2023/08/31/vite</id><content type="html" xml:base="http://localhost:4000/build-tool/2023/08/31/vite.html"><![CDATA[<p>工作项目里使用Vite作为构建工具，效果不错。研究了一下大致原理，记录下。
+<!--more--></p>
+<h1 id="1-vite是什么">1 Vite是什么</h1>
+
+<h2 id="11-现有的问题">1.1 现有的问题</h2>
+<p>当我们开始构建越来越大型的应用时，需要处理的 JavaScript 代码量也呈指数级增长。包含数千个模块的大型项目相当普遍。使用Webpack等基于 JavaScript 开发的工具就会开始遇到性能瓶颈：通常需要很长时间（甚至是几分钟！）才能启动开发服务器，即使使用模块热替换（HMR），文件修改后的效果也需要几秒钟才能在浏览器中反映出来。</p>
+
+<p>现在的项目就是使用webpack构建的，需要2分20秒冷启动。去泡杯茶回来，经常就忘记刚刚想做啥了。</p>
+<h2 id="12-新一代的构建工具">1.2 新一代的构建工具</h2>
+<p>Vite是新一代的前端构建工具，具有 <strong>极速的服务启动</strong> ，<strong>轻量快速的热重载</strong> 等特点，为开发提供极速响应。</p>
+
+<p>项目中，实测1s内就能启动。一旦你体验到 Vite 的神速，就再也回不去了。</p>
+
+<p><img src="/img/2023/08/vite-1.png" alt="Vite和webpack" /></p>
+
+<h1 id="2-vite原理">2 Vite原理</h1>
+
+<h2 id="21-浏览器开始原生支持-esm">2.1 浏览器开始原生支持 ESM</h2>
+<p>浏览器支持ESM，这是Vite实现极速冷启动和热重载的主要背景。</p>
+
+<p>在浏览器支持 ES 模块之前，JavaScript 并没有提供原生机制让开发者以模块化的方式进行开发。</p>
+
+<p>如下图，可以看到前端构建工具的变迁。
+<img src="/img/2023/08/module-history.png" alt="构建工具发展简史" /></p>
+
+<ul>
+  <li>无模块化：JS内联外联方式，需要手动维护依赖引入的顺序。</li>
+  <li>运行时模块化 AMD/CMD：RequireJs和SeaJS出现，采用异步的方法加载模块。</li>
+  <li>nodejs出现，第一批构建工具出现（Grunt/Gulp），js可以处理代码压缩、编译、单元测试等工作。</li>
+  <li>Browserify，实现浏览器端CommonJS规范</li>
+  <li>ESM规范出现，webpack，Rollup出现。Webpack支持AMD\CommonJS\ESM，babel，样式预处理和各种MVC 框架，成为主流。</li>
+  <li>ESM浏览器原生支持，esbuild出现，依赖esbuild的构建工具（Vite，Snowpack）出现。</li>
+</ul>
+
+<p>详细可看<a href="/blog/2023/08/30/build-tool-history">前端构建工具简史</a>。</p>
+<h2 id="22-极速的服务冷启动">2.2 极速的服务冷启动</h2>
+
+<p>Vite 通过在一开始将应用中的模块区分为 <strong>依赖</strong> 和 <strong>源码</strong> 两类，改进了开发服务器启动时间。</p>
+
+<ul>
+  <li><strong>依赖</strong> 大多为在开发时不会变动的纯 JavaScript。一些较大的依赖（例如有上百个模块的组件库）处理的代价也很高。依赖也通常会存在多种模块化格式（例如 ESM 或者 CommonJS）。</li>
+  <li><strong>源码</strong> 通常包含一些并非直接是 JavaScript 的文件，需要转换（例如 JSX，CSS 或者 Vue/Svelte 组件），时常会被编辑。同时，并不是所有的源码都需要同时被加载（例如基于路由拆分的代码模块）。</li>
+</ul>
+
+<h3 id="221-预处理依赖">2.2.1 预处理依赖</h3>
+<p>Vite 使用 esbuild 预构建依赖。esbuild 使用 Go 编写，并且比以 JavaScript 编写的打包器预构建依赖快 10-100 倍。
+<img src="/img/2023/08/esbuild.png" alt="esbuild" /></p>
+
+<h3 id="222-基于esm的dev-server">2.2.2 基于ESM的Dev server</h3>
+
+<p>传统的打包工具如Webpack是先解析依赖、打包构建再启动开发服务器，Dev Server 必须等待所有模块构建完成，当我们修改了 bundle模块中的一个子模块， 整个 bundle 文件都会重新打包然后输出。</p>
+
+<p>项目应用越大，启动时间越长。
+<img src="/img/2023/08/bundle-server.png" alt="webpack server" />
+而Vite利用浏览器对ESM的支持，当 import 模块时，浏览器就会下载被导入的模块。先启动开发服务器，当代码执行到模块加载时再请求对应模块的文件，本质上实现了动态加载。灰色部分是暂时没有用到的路由，所有这部分不会参与构建过程。</p>
+
+<p>随着项目里的应用越来越多，增加route，也不会影响其构建速度。
+<img src="/img/2023/08/vite-server.png" alt="vite server" /></p>
+
+<p>对于浏览器不能直接识别的文件，如tsx，scss。Vite怎么处理？</p>
+<ul>
+  <li>在读取到index.tsx文件的内容之后，Vite会对文件的内容进行编译成浏览器可以识别的代码，与此同时，一个import语句即代表一个HTTP请求，Vite Dev Server会读取本地文件，返回浏览器可以解析的代码，当浏览器解析到新的import语句，又会发出新的请求，以此类推，直到所有的资源都加载完成。
+ 代码来自<a href="https://codesandbox.io/p/sandbox/vite-react-taildwindcss-ge0r1f?file=/src/main.tsx:1,1">codesandbox</a>
+<img src="/img/2023/08/vite-tsx.png" alt="vite-tsx" /></li>
+  <li>对于scss这些样式预处理文件，Vite会编译成浏览器可以识别的遵循ESM的js文件。
+<img src="/img/2023/08/vite-scss.png" alt="vite-scss" /></li>
+</ul>
+
+<blockquote>
+  <p>P.S. 由于 Vite 的目标仅为现代浏览器(开发环境)，因此建议使用原生 CSS 变量和实现 CSSWG 草案的 PostCSS 插件 (例如 postcss-nesting)来编写简单的、符合未来标准的 CSS。以后可以尝试代替SCSS。</p>
+</blockquote>
+
+<h2 id="23-快速的热重载">2.3 快速的热重载</h2>
+<p>在目前所有的打包工具实现热更新的思路都大同小异：主要是通过WebSocket创建浏览器和服务器的通信。</p>
+
+<ol>
+  <li>创建一个websocket服务端和client文件，启动服务</li>
+  <li>通过chokidar监听文件变更</li>
+  <li>当代码变更后，服务端进行判断并推送到客户端</li>
+  <li>客户端根据推送的信息执行不同操作的更新</li>
+</ol>
+
+<p><img src="/img/2023/08/hot-update.png" alt="Vite热更新" /></p>
+
+<p>Vite中热更新构建过程也是类似，Vite是在本地启动Vite Server服务，通过WebSocket与浏览器进行连接通信，并加入了WebSocket的定时心跳检测机制，拿到已修改更新的文件路径以及时间戳标识，然后再次带上这个时间戳作为参数去重新请求该文件修改后的版本，防止缓存。
+<img src="/img/2023/08/vite-hot.png" alt="Vite热更新" /></p>
+<h3 id="231-基于esm的dev-server">2.3.1 基于ESM的Dev server</h3>
+<p>差异主要在于，Webpack收到热更新通知时，从entry入口文件开始，将其依赖的资源文件通过loader打包，然后通过server传递到客户端运行；也正是因为这样的运行机制，更新速度会随着应用体积增长而直线下降。</p>
+
+<p>Webpack热更新慢的问题可以通过 babel-plugin-dynamic-import-node 插件来得到明显改善，或者通过手动实现动态按需加载（修改entry为当前项目中需要编译的部分或模块）亦可大幅提升热更新速度，但它也仍需要重新构建这一部分并重载页面。
+<img src="/img/2023/08/bundle-server.png" alt="webpack server" /></p>
+
+<p>在 Vite 中，HMR 是在原生 ESM 上执行的。当编辑一个文件时，Vite 只需要精确地使已编辑的模块与其最近的 HMR 边界之间的链失活（大多数时候只是模块本身），使得无论应用大小如何，HMR 始终能保持快速更新。</p>
+
+<p><img src="/img/2023/08/vite-server.png" alt="vite server" /></p>
+
+<h3 id="232-利用浏览器缓存">2.3.2 利用浏览器缓存</h3>
+<p>Vite 同时利用 HTTP 头来加速整个页面的重新加载（再次让浏览器为我们做更多事情）：</p>
+<ul>
+  <li>源码模块的请求会根据 304 Not Modified 进行协商缓存</li>
+  <li>依赖模块请求则会通过 Cache-Control: max-age=31536000,immutable 进行强缓存，因此一旦被缓存它们将不需要再次请求。</li>
+</ul>
+
+<h2 id="24-生产环境">2.4 生产环境</h2>
+<p>为了在生产环境中获得最佳的加载性能，Vite使用Rollup打包。原因：</p>
+<ul>
+  <li>仍有部分浏览器不支持原生 ESM。
+<img src="/img/2023/08/caniuse.png" alt="caniuse" /></li>
+  <li>由于嵌套导入会导致额外的网络往返，在生产环境中发布未打包的 ESM 效率低下（即使使用 HTTP/2）。</li>
+  <li>对比esbuild：打包模块类型复杂的应用程序方面，生态更成熟，具备代码分割等功能。</li>
+</ul>
+
+<p>Vite不排除在未来使用 esbuild 进行生产构建的可能性。</p>
+
+<h1 id="3-对比其他工具">3 对比其他工具</h1>
+<ul>
+  <li>
+    <p>WMR：Preact 团队的 WMR 提供了类似的特性集，而 Vite 2.0 对 Rollup 插件接口的支持正是受到了它的启发。就使用范围而言，它更加贴合于 Preact 框架。</p>
+  </li>
+  <li>
+    <p>@web/dev-server：（曾经是 es-dev-server）是一个伟大的项目，基于 koa 的 Vite 1.0 开发服务器就是受到了它的启发。它并未提供官方的框架集成，并且需要为生产构建手动设置 Rollup 配置。</p>
+  </li>
+  <li>
+    <p>Snowpack：也是一个与 Vite 十分类似的非构建式原生 ESM 开发服务器。该项目已经不维护了。团队目前正在开发 Astro，一个由 Vite 驱动的静态站点构建工具。Astro 团队目前是我们生态中非常活跃的成员，他们帮助 Vite 进益良多。</p>
+  </li>
+</ul>
+
+<h1 id="参考">参考</h1>
+<ul>
+  <li><a href="https://cn.vitejs.dev/guide/why.html">Vite官网文档</a></li>
+  <li><a href="https://zhuanlan.zhihu.com/p/424842555">Vite介绍及实现原理</a></li>
+  <li><a href="https://zhuanlan.zhihu.com/p/467325485">深入 vite 原理：尤大最新力作到底是如何实现的？</a></li>
+  <li><a href="https://juejin.cn/post/7205766006253011004#heading-10">前端构建工具进化历程</a></li>
+  <li><a href="https://www.cnblogs.com/dengyao-blogs/p/16697332.html">Webpack与Vite热更新差异对比</a></li>
+</ul>]]></content><author><name></name></author><category term="build-tool" /><category term="Vite" /><summary type="html"><![CDATA[工作项目里使用Vite作为构建工具，效果不错。研究了一下大致原理，记录下。 1 Vite是什么]]></summary></entry><entry><title type="html">前端构建工具简史</title><link href="http://localhost:4000/build-tool/2023/08/31/build-tool-history.html" rel="alternate" type="text/html" title="前端构建工具简史" /><published>2023-08-31T04:57:44+12:00</published><updated>2023-08-31T04:57:44+12:00</updated><id>http://localhost:4000/build-tool/2023/08/31/build-tool-history</id><content type="html" xml:base="http://localhost:4000/build-tool/2023/08/31/build-tool-history.html"><![CDATA[<p>本文旨在解答：前端项目为什么需要构建打包？构建工具为什么需要更新迭代，又是如何演变成现在这样的？
+<img src="/img/2023/08/module-history.png" alt="构建工具发展简史" />
+<!--more--></p>
+<h1 id="无模块化时代">无模块化时代</h1>
+<p>在浏览器支持 ES 模块之前，JavaScript 并没有提供原生机制让开发者以模块化的方式进行开发。</p>
+
+<p>在无模块化时代，大量的全局变量充斥在我们的项目之中，代码引用时需要依赖特定顺序，这些都使得代码的维护变得更加复杂。</p>
+<div class="language-html highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nt">&lt;html&gt;</span>
+  <span class="nt">&lt;head&gt;</span>
+    <span class="nt">&lt;title&gt;</span>JQuery<span class="nt">&lt;/title&gt;</span>
+  <span class="nt">&lt;/head&gt;</span>
+  <span class="nt">&lt;body&gt;</span>
+    <span class="nt">&lt;div</span> <span class="na">id=</span><span class="s">"root"</span><span class="nt">/&gt;</span>
+    <span class="nt">&lt;script </span><span class="na">src=</span><span class="s">"https://code.jquery.com/jquery-3.6.0.min.js"</span><span class="nt">&gt;&lt;/script&gt;</span>
+    <span class="nt">&lt;script </span><span class="na">type=</span><span class="s">"text/javascript"</span><span class="nt">&gt;</span>
+      <span class="nf">$</span><span class="p">(</span><span class="nb">document</span><span class="p">).</span><span class="nf">ready</span><span class="p">(</span><span class="kd">function</span><span class="p">(){</span>
+        <span class="nf">$</span><span class="p">(</span><span class="dl">'</span><span class="s1">#root</span><span class="dl">'</span><span class="p">)[</span><span class="mi">0</span><span class="p">].</span><span class="nx">innerText</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">Hello World</span><span class="dl">'</span>
+      <span class="p">})</span>
+    <span class="nt">&lt;/script&gt;</span>
+  <span class="nt">&lt;/body&gt;</span>
+<span class="nt">&lt;/html&gt;</span>
+</code></pre></div></div>
+<h1 id="amdcmd异步加载模块">AMD/CMD——异步加载模块</h1>
+<p>为了解决浏览器端 JS 模块化的问题，出现了通过引入相关工具库的方式来解决这一问题。出现了两种应用比较广的规范及其相关库：AMD(RequireJs) 和 CMD(Sea.js)。</p>
+
+<p>AMD 推崇依赖前置、提前执行，CMD 推崇依赖就近、延迟执行，都采用异步的方法加载模块。从此不需要手动维护代码引用顺序，也解决了全局变量污染问题。</p>
+
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">// AMD</span>
+<span class="c1">// 加载完jquery后，将执行结果 $ 作为参数传入了回调函数</span>
+<span class="nf">define</span><span class="p">([</span><span class="dl">"</span><span class="s2">jquery</span><span class="dl">"</span><span class="p">],</span> <span class="nf">function </span><span class="p">(</span><span class="nx">$</span><span class="p">)</span> <span class="p">{</span>
+  <span class="nf">$</span><span class="p">(</span><span class="nb">document</span><span class="p">).</span><span class="nf">ready</span><span class="p">(</span><span class="kd">function</span><span class="p">(){</span>
+    <span class="nf">$</span><span class="p">(</span><span class="dl">'</span><span class="s1">#root</span><span class="dl">'</span><span class="p">)[</span><span class="mi">0</span><span class="p">].</span><span class="nx">innerText</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">Hello World</span><span class="dl">'</span><span class="p">;</span>
+  <span class="p">})</span>
+  <span class="k">return</span> <span class="nx">$</span>
+<span class="p">})</span>
+
+<span class="c1">// CMD</span>
+<span class="c1">// 预加载jquery</span>
+<span class="nf">define</span><span class="p">(</span><span class="kd">function</span><span class="p">(</span><span class="nx">require</span><span class="p">,</span> <span class="nx">exports</span><span class="p">,</span> <span class="nx">module</span><span class="p">)</span> <span class="p">{</span>
+  <span class="c1">// 执行jquery模块，并得到结果赋值给 $</span>
+  <span class="kd">var</span> <span class="nx">$</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">jquery</span><span class="dl">'</span><span class="p">);</span>
+  <span class="c1">// 调用jquery.js模块提供的方法</span>
+  <span class="nf">$</span><span class="p">(</span><span class="dl">'</span><span class="s1">#header</span><span class="dl">'</span><span class="p">).</span><span class="nf">hide</span><span class="p">();</span>
+<span class="p">});</span>
+</code></pre></div></div>
+
+<h1 id="前端工程化时代">前端工程化时代</h1>
+<p>2009年，Node.js出现，JS终于挣脱了浏览器的束缚，开始拥有了文件操作的能力。</p>
+
+<p>Nodejs 不仅在服务器领域占据一席之地，也将前端工程化带进了正轨。此时出现了Grunt、Gulp等第一批基于Node.js的自动化构建工具，能够帮忙我们处理代码压缩、编译、单元测试等工作。
+Node.js遵循的CommonJS模块化规范也成为了主流。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">// utils.js</span>
+<span class="kd">var</span> <span class="nx">utils</span> <span class="o">=</span> <span class="p">{</span>
+  <span class="nf">request</span><span class="p">()</span> <span class="p">{</span>
+    <span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="nb">window</span><span class="p">.</span><span class="nx">utils</span><span class="p">);</span>
+  <span class="p">}</span>
+<span class="p">};</span>
+<span class="nx">module</span><span class="p">.</span><span class="nx">exports</span> <span class="o">=</span> <span class="nx">utils</span><span class="p">;</span>
+
+<span class="c1">// main.js中引入</span>
+<span class="kd">var</span> <span class="nx">utils</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">./utils</span><span class="dl">'</span><span class="p">);</span>
+<span class="nx">utils</span><span class="p">.</span><span class="nf">request</span><span class="p">();</span>
+</code></pre></div></div>
+
+<p>CommonJS 是服务器端模块规范， 加载模块是同步的。<code class="language-plaintext highlighter-rouge">browserify</code>致力于打包产出在浏览器端可以运行的 CommonJS 规范的 JS 代码。</p>
+
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">// gulpfile.js</span>
+<span class="kd">var</span> <span class="nx">browserify</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">browserify</span><span class="dl">'</span><span class="p">);</span>
+<span class="kd">var</span> <span class="nx">gulp</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">gulp</span><span class="dl">'</span><span class="p">);</span>
+<span class="c1">// vinyl-source-stream可以作为两者粘合剂</span>
+<span class="c1">// 使用它将browserify生成的文件转换成gulp支持的stream</span>
+<span class="kd">var</span> <span class="nx">source</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">vinyl-source-stream</span><span class="dl">'</span><span class="p">);</span>
+ 
+<span class="nx">gulp</span><span class="p">.</span><span class="nf">task</span><span class="p">(</span><span class="dl">'</span><span class="s1">browserify</span><span class="dl">'</span><span class="p">,</span> <span class="kd">function</span><span class="p">()</span> <span class="p">{</span>
+  <span class="k">return</span> <span class="nf">browserify</span><span class="p">(</span><span class="dl">'</span><span class="s1">./src/javascript/app.js</span><span class="dl">'</span><span class="p">)</span>
+    <span class="p">.</span><span class="nf">bundle</span><span class="p">()</span>
+    <span class="c1">// Pass desired output filename to vinyl-source-stream</span>
+    <span class="p">.</span><span class="nf">pipe</span><span class="p">(</span><span class="nf">source</span><span class="p">(</span><span class="dl">'</span><span class="s1">bundle.js</span><span class="dl">'</span><span class="p">))</span>
+    <span class="c1">// Start piping stream to tasks!</span>
+    <span class="p">.</span><span class="nf">pipe</span><span class="p">(</span><span class="nx">gulp</span><span class="p">.</span><span class="nf">dest</span><span class="p">(</span><span class="dl">'</span><span class="s1">./build/</span><span class="dl">'</span><span class="p">));</span>
+<span class="p">});</span>
+</code></pre></div></div>
+
+<h1 id="esm规范出现webpack成为主流">ESM规范出现，webpack成为主流</h1>
+<p>在 2015 年，JavaScript 官方的模块化终于出现了，被称为ESM规范。使用相当简单，取代了 CommonJS 和 AMD 规范，成为浏览器和服务器通用的模块解决方案。但是官方只阐述如何实现该规范，浏览器少有支持。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">// config.js</span>
+<span class="k">export</span> <span class="kd">const</span> <span class="nx">hello</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">hello world!</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">export</span> <span class="kd">const</span> <span class="nx">api</span> <span class="o">=</span> <span class="s2">`</span><span class="p">${</span><span class="nx">prefix</span><span class="p">}</span><span class="s2">/api`</span><span class="p">;</span>
+
+<span class="c1">// main.js中引用</span>
+<span class="k">import</span> <span class="p">{</span> <span class="nx">api</span><span class="p">,</span> <span class="nx">hello</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">./config.js</span><span class="dl">'</span><span class="p">;</span>
+</code></pre></div></div>
+
+<p>伴随着 MVC 框架以及 ESM 的出现与兴起，webpack2 顺势发布，宣布支持 AMD\CommonJS\ESM、css/less/sass/stylus、babel、TypeScript、JSX、Angular组件，Vue组件。从来没有一个如此大而全的工具支持如此多的功能，几乎能够解决目前所有构建相关的问题。</p>
+
+<p>rollup 基于 esm，实现了强大的 Tree-Shaking 功能，使得构建产物足够的简洁、体积足够的小，被许多开源库开发者青睐。
+Webpack后来也支持Tree-shaking，在中大型项目中使用得非常广泛。。</p>
+
+<h1 id="esm-规范原生支持esbuild和vite">ESM 规范原生支持，esbuild和vite</h1>
+<p>esbuild 支持 ES6/CommonJS 规范、Tree Shaking、TypeScript、JSX 等功能特性。
+<img src="/img/2023/08/esbuild.png" alt="esbuild" /></p>
+
+<p>可以看到，对比webpack，可以看到性能足有百倍的提升。为什么这么快呢？</p>
+<ul>
+  <li>语言优势。esBuild 是选择 Go 语言编写的，而在 esBuild 之前，前端构建工具都是基于 Node，使用 JS 进行编写。JavaScript 是一门解释性脚本语言，即使 V8 引擎做了大量优化（JWT 及时编译），本质上还是无法打破性能的瓶颈。而 Go 是一种编译型语言，在编译阶段就已经将源码转译为机器码，启动时只需要直接执行这些机器码即可。</li>
+  <li>Go 天生具有多线程运行能力，而 JavaScript 本质上是一门单线程语言。esBuild 经过精心的设计，将代码 parse、代码生成等过程实现完全并行处理。</li>
+  <li>esBuild 只提供现代 Web 应用最小的功能集合。</li>
+</ul>
+
+<p>Vite是下一代前端开发与构建工具。在开发环境和生产环境分别做了不同的处理，在开发环境中底层基于 esBuild 进行提速，在生产环境中使用 rollup 进行打包。
+为什么在生产环境中构建使用 rollup？</p>
+
+<ul>
+  <li>由于浏览器的兼容性问题以及实际网络中使用 ESM 可能会造成 RTT 时间过长，所以仍然需要打包构建。
+<img src="/img/2023/08/caniuse.png" alt="caniuse" /></li>
+  <li>esbuild 虽然快，但是它还没有发布 1.0 稳定版本，另外 esbuild 对代码分割和 css 处理等支持较弱，所以生产环境仍然使用 rollup。</li>
+</ul>
+
+<h1 id="参考">参考</h1>
+<ul>
+  <li><a href="https://juejin.cn/post/7205766006253011004#heading-10">前端构建工具进化历程</a></li>
+</ul>]]></content><author><name></name></author><category term="build-tool" /><category term="Webpack" /><category term="Vite" /><summary type="html"><![CDATA[本文旨在解答：前端项目为什么需要构建打包？构建工具为什么需要更新迭代，又是如何演变成现在这样的？ 无模块化时代 在浏览器支持 ES 模块之前，JavaScript 并没有提供原生机制让开发者以模块化的方式进行开发。]]></summary></entry><entry><title type="html">现代浏览器技术内幕（3）</title><link href="http://localhost:4000/browser/2023/01/25/browser-3.html" rel="alternate" type="text/html" title="现代浏览器技术内幕（3）" /><published>2023-01-25T10:00:02+13:00</published><updated>2023-01-25T10:00:02+13:00</updated><id>http://localhost:4000/browser/2023/01/25/browser-3</id><content type="html" xml:base="http://localhost:4000/browser/2023/01/25/browser-3.html"><![CDATA[<p>本文译自<a href="https://developer.chrome.com/blog/inside-browser-part3/">Inside look at modern web browser (part 3)</a>。</p>
+
+<h1 id="渲染进程的工作原理">渲染进程的工作原理</h1>
+<p>这是现代浏览器技术内幕博文系列中的第3部分。之前，我们介绍了浏览器的多进程架构和导航栏流（从在导航栏中输入网页地址到网页展示的过程）。在这篇文章中，我们将一探渲染进程的内部机制。
+渲染进程影响着网页性能的方方面面。由于渲染进程的流程太复杂，这篇文章只是概述。如果你想深入了解，可以看一下<a href="https://web.dev/why-speed-matters/">web基础知识之性能</a>获取更多的内容。</p>
+
+<!-- more -->
+
+<h1 id="renderer-processes-handle-web-contents">Renderer processes handle web contents</h1>
+<p>The renderer process is responsible for everything that happens inside of a tab. In a renderer process, the main thread handles most of the code you send to the user. Sometimes parts of your JavaScript is handled by worker threads if you use a web worker or a service worker. Compositor and raster threads are also run inside of a renderer processes to render a page efficiently and smoothly.</p>
+
+<p>The renderer process’s core job is to turn HTML, CSS, and JavaScript into a web page that the user can interact with.</p>]]></content><author><name></name></author><category term="browser" /><category term="浏览器" /><summary type="html"><![CDATA[本文译自Inside look at modern web browser (part 3)。]]></summary></entry><entry><title type="html">认识pnpm-速度快、节省磁盘空间的包管理器</title><link href="http://localhost:4000/build-tool/2022/03/27/pnpm.html" rel="alternate" type="text/html" title="认识pnpm-速度快、节省磁盘空间的包管理器" /><published>2022-03-27T13:14:43+13:00</published><updated>2022-03-27T13:14:43+13:00</updated><id>http://localhost:4000/build-tool/2022/03/27/pnpm</id><content type="html" xml:base="http://localhost:4000/build-tool/2022/03/27/pnpm.html"><![CDATA[<h1 id="0-前言">0 前言</h1>
+<p>目前项目构建使用<em>npm</em>，或者<em>yarn</em>。通过认识<em>pnpm</em>，看能否使用<em>pnpm</em>代替目前的包管理器，提升项目构建速度。
+<!-- more --></p>
+
+<h1 id="1-pnpm是什么">1 pnpm是什么</h1>
+<p><em>pnpm</em>，即<em>performant npm</em>，高性能的npm。相比起目前主流的包管理器，<em>pnpm</em>是速度快、节省磁盘空间的包管理器。</p>
+
+<h1 id="2-性能对比">2 性能对比</h1>
+<p>下面是官网提供的<a href="https://www.pnpm.cn/benchmarks">性能对比</a>：
+<img src="/img/2022/03/pnpm-speed-1.jpg" alt="性能对比" />
+<img src="/img/2022/03/pnpm-speed-2.jpg" alt="性能对比" /></p>
+
+<p>可以看出，与目前主流的包管理器<em>npm</em>、<em>yarn</em>相比，无论有无cache、有无lockfile、有无node_modules，<em>pnpm</em>的安装速度都有明显的优势。</p>
+
+<h1 id="3-节省磁盘空间并提升安装速度">3 节省磁盘空间并提升安装速度</h1>
+<p>为什么<em>pnpm</em>这么快呢？最主要的原因是，<em>pnpm</em>通过<strong>hard link（硬连接）</strong>机制，<em>节省磁盘空间并提升安装速度</em>。</p>
+
+<blockquote>
+  <p><strong>hard link（硬链接）</strong>:多个文件名指向同一索引节点(Inode)。硬链接的作用 之一是允许一个文件拥有多个有效路径名，这样用户就可以建 立硬链接到重要的文件，以防止“误删”源数据。</p>
+</blockquote>
+
+<p>当使用 <em>npm</em> 或 <em>Yarn</em> 时，如果你有 100 个项目， 并且所有项目都有一个相同的依赖包，那么， 你在 硬盘上就需要保存 100 份该相同package（依赖包）的副本。</p>
+
+<p>而使用 <em>pnpm</em>，package将被存放在一个统一的位置(如 Mac是 <code class="language-plaintext highlighter-rouge">~/.pnpm-store</code> )。当安装软件包时，其包含的所有文件都会硬链接自此位置，而不会占用额外的硬盘空间。这让你可以在项目之间方便地共享相同版本的package。因此，不会有上面提到的重复安装相同包的问题了。
+尝试<code class="language-plaintext highlighter-rouge">pnpm install</code>安装依赖，可以看到<code class="language-plaintext highlighter-rouge">reused</code>了之前已经安装过的相同的包。
+<img src="/img/2022/03/pnpm-install.jpg" alt="pnpm install" />
+而当安装版本不同的同名软件包时，仅会添加版本之间不同 的文件到存储起中，而不会因为一个文件的修改而保存package的所有文件。
+同时该命令提供了一个选项，使用方法为<code class="language-plaintext highlighter-rouge">pnpm store prune</code>，它提供了一种用于删除一些不被全局项目所引用到的package的功能。如果需要，开发者可以用这个命令来管理已有的package。</p>
+
+<h1 id="4-node_modules目录的优化">4 <code class="language-plaintext highlighter-rouge">node_modules</code>目录的优化</h1>
+<p>除了节省磁盘空间，<em>pnpm</em>还有另一个重要特点是，建立<em>非扁平</em>的<code class="language-plaintext highlighter-rouge">node_modules</code>目录，并在引用依赖的时候通过<strong>sybolic link</strong>机制找到对应<code class="language-plaintext highlighter-rouge">.pnpm</code>目录的地址。为什么需要这样做呢？</p>
+<h2 id="41-npm2存在的问题">4.1 <code class="language-plaintext highlighter-rouge">npm@2</code>存在的问题</h2>
+<p>在<code class="language-plaintext highlighter-rouge">npm@2</code>，<em>npm</em>的<code class="language-plaintext highlighter-rouge">node_modules</code>目录是非扁平的。比如项目里有一个package<code class="language-plaintext highlighter-rouge">foo</code>，而<code class="language-plaintext highlighter-rouge">foo</code>又有一个package<code class="language-plaintext highlighter-rouge">bar</code>，就会是这个样子：
+<img src="/img/2022/03/nested-install.jpg" alt="嵌套安装" /></p>
+
+<p>这样的嵌套安装会有以下的问题：</p>
+<ul>
+  <li>package 中经常创建太深的依赖树，这会导致 Windows上的目录路径过⻓问题。</li>
+  <li>当一个 package 在不同的依赖项中需要时，它会被多次复制粘贴并生成多份文件，导致有大量的依赖的被重复安装。</li>
+</ul>
+
+<h2 id="42-npm3和yarn存在的问题">4.2 <code class="language-plaintext highlighter-rouge">npm@3+</code>和<em>yarn</em>存在的问题</h2>
+<p>于是，在<code class="language-plaintext highlighter-rouge">npm@3+</code> 和 <em>yarn</em>中，通过扁平化处理，解决依赖无法被共用，依赖层级太深的问题，所有的依赖都被平铺在<code class="language-plaintext highlighter-rouge">node_modules</code>中的一级目录。如：
+<img src="/img/2022/03/flat-install-1.jpg" alt="扁平安装" />
+但是多个版本的包只有一个(最先安装的一个) 被提升上来，其余版本的包还是会嵌套安装到各自的依赖当中，上面提到的路径过长和重复安装的问题没有彻底解决。
+<img src="/img/2022/03/flat-install-2.jpg" alt="扁平安装对比" /></p>
+
+<p>而且，提升依赖包会带来一个新的问题：Phantom dependencies（幽灵依赖），即被提升的包没有在package.json中被依赖， 但是用户却能够引用到这个包。</p>
+
+<h2 id="43-pnpm的解决方案">4.3 <em>pnpm</em>的解决方案</h2>
+<p>使用<em>pnpm</em>安装依赖，打开<code class="language-plaintext highlighter-rouge">node_modules</code>，我们可以看到，<code class="language-plaintext highlighter-rouge">node_modules</code>目录是<em>非扁平</em>的（与<code class="language-plaintext highlighter-rouge">npm@2</code>一样），同时还多了一个<code class="language-plaintext highlighter-rouge">.pnpm</code>的目录。而<code class="language-plaintext highlighter-rouge">node_modules</code>下的依赖包都是<strong>sybolic link（软链接）</strong>
+<img src="/img/2022/03/pnpm-node-modules-1.jpg" alt="node-modules" />
+打开<code class="language-plaintext highlighter-rouge">.pnpm</code>，可以看到，<code class="language-plaintext highlighter-rouge">.pnpm</code>以平铺的形式储存着所有的包。<code class="language-plaintext highlighter-rouge">node_modules</code>目录里的package都软链到<code class="language-plaintext highlighter-rouge">.pnpm</code>下这样的路径:<code class="language-plaintext highlighter-rouge">.pnpm/&lt;organization-name&gt;+&lt;package- name&gt;@&lt;version&gt;/node_modules/&lt;name&gt;</code>。
+<img src="/img/2022/03/pnpm-node-modules-2.jpg" alt="node-modules" /></p>
+<blockquote>
+  <p><strong>sybolic link（软链接，也叫符号链接)</strong>:类似于windows系统中的快捷方式，与硬链接不同，软链接就是一个 普通文件，只是数据块内容有点特殊，文件用户数据块中存放的内容是另一文件的路径名的指 向，通过这个方式可以快速定位到软连接所指向的源文件实体。</p>
+</blockquote>
+
+<p>这样，<em>pnpm</em> 实现了相同模块不同版本之间隔离和复用。而且，<code class="language-plaintext highlighter-rouge">node_modules</code>目录是<em>非扁平</em>的，不存在由于提升带来的幽灵依赖问题。</p>
+
+<h1 id="5-小结">5 小结</h1>
+<p><em>pnpm</em> 通过 <strong>hard link</strong> 在全局里面搞个 store 目录来存储 <code class="language-plaintext highlighter-rouge">node_modules</code> 依赖里面的 <strong>hard link</strong> 地址。这样节省了磁盘空间，并提升安装速度。
+<code class="language-plaintext highlighter-rouge">node_modules</code>目录是<em>非扁平</em>的，在引用依赖的时候，则是通过 <strong>sybolic link</strong> 去找到对应虚拟磁盘目录下(<code class="language-plaintext highlighter-rouge">.pnpm</code> 目录)的依赖地址。这样，避免了之前<em>npm</em>和<em>yarn</em>扁平/非扁平安装带来的一系列问题。
+<img src="/img/2022/03/pnpm-architecture.jpeg" alt="pnpm 结构图" /></p>
+
+<h1 id="6-支持monorepo">6 支持monorepo</h1>
+<p>原本的项目也是使用了<em>monorepo</em>，不知道<em>pnpm</em>是否支持？答案是肯定的，具体使用方法可以看官网的<a href="https://www.pnpm.cn/pnpm-workspace_yaml">文档</a>。</p>
+
+<p>看来，可以使用<em>pnpm</em>代替目前的包管理器了！尝试了一下，<code class="language-plaintext highlighter-rouge">pnpm install</code>的耗时是原来的<code class="language-plaintext highlighter-rouge">npm ci</code>的60%，是一次值得的尝试！</p>
+
+<h1 id="7-参考">7 参考</h1>
+<ul>
+  <li>
+    <table>
+      <tbody>
+        <tr>
+          <td>[动机</td>
+          <td>pnpm](https://www.pnpm.cn/motivation)</td>
+        </tr>
+      </tbody>
+    </table>
+  </li>
+  <li>
+    <table>
+      <tbody>
+        <tr>
+          <td>[Benchmarks of JavaScript Package Managers</td>
+          <td>pnpm](https://www.pnpm.cn/benchmarks)</td>
+        </tr>
+      </tbody>
+    </table>
+  </li>
+  <li><a href="https://zhuanlan.zhihu.com/p/457698236">都2022年了，pnpm快到碗里来！</a></li>
+</ul>]]></content><author><name></name></author><category term="build-tool" /><category term="pnpm" /><summary type="html"><![CDATA[0 前言 目前项目构建使用npm，或者yarn。通过认识pnpm，看能否使用pnpm代替目前的包管理器，提升项目构建速度。]]></summary></entry><entry><title type="html">前端webassembly+web worker视频截帧</title><link href="http://localhost:4000/media/2021/08/12/ffmpeg-wasm.html" rel="alternate" type="text/html" title="前端webassembly+web worker视频截帧" /><published>2021-08-12T04:35:20+12:00</published><updated>2021-08-12T04:35:20+12:00</updated><id>http://localhost:4000/media/2021/08/12/ffmpeg-wasm</id><content type="html" xml:base="http://localhost:4000/media/2021/08/12/ffmpeg-wasm.html"><![CDATA[<h1 id="0-背景">0 背景</h1>
+<p>目前在业务场景中，用户上传视频，等待视频上传成功后，后台会跑截帧服务，最后返回图片作为推荐封面，展示给用户。这个方案需要等待视频上传后，后台读取视频，再跑截帧任务，用户等待时间比较长。</p>
+
+<p>因此，考虑前端来做截帧，在开始上传视频的同时生成推荐封面，提升用户体验。
+<!-- more --></p>
+
+<h1 id="1-方案对比">1 方案对比</h1>
+
+<h2 id="11-canvas截帧">1.1 <code class="language-plaintext highlighter-rouge">canvas</code>截帧</h2>
+<p>利用<code class="language-plaintext highlighter-rouge">&lt;video&gt;</code>标签播放视频，再利用<code class="language-plaintext highlighter-rouge">videoObject.currentTime=seconds</code>设置到指定时刻播放，最后在<code class="language-plaintext highlighter-rouge">&lt;canvas&gt;</code>中进行绘制图片。有一个相关的<a href="https://github.com/zzarcon/video-snapshot">开源库</a>，可以体验下它的<a href="https://zzarcon.github.io/video-snapshot/">demo</a>。
+但是，<code class="language-plaintext highlighter-rouge">&lt;video&gt;</code>支持视频封装格式有限，<a href="https://developer.mozilla.org/zh-CN/docs/Web/Media/Formats/Video_codecs">只支持MP4、WebM和Ogg</a>。这与业务现网的逻辑不一致，mov、flv等格式不能上传，不能达到上线标准。
+<img src="/img/2021/08/canvas.png" alt="canvas-video" /></p>
+
+<h2 id="12-webassembly截帧">1.2 <code class="language-plaintext highlighter-rouge">Webassembly</code>截帧</h2>
+<p>使用功能强大的C/C++编写的<a href="https://ffmpeg.org/about.html">ffmpeg</a>，通过emscripten编译器打包成wasm + js的形式，再使用js实现视频截帧功能。
+兼容性方面，<code class="language-plaintext highlighter-rouge">Webassembly</code>已得到了来自各大主要浏览器但支持，只有<a href="https://caniuse.com/?search=webassembly">部分浏览器仍不支持</a>，对于不支持的浏览器采用旧方案。
+该方案在b站等平台已有相关实践，有相关的实现可以参考。最后决定使用该方案。</p>
+
+<h2 id="13-webassembly截帧的实现对比">1.3 <code class="language-plaintext highlighter-rouge">Webassembly</code>截帧的实现对比</h2>
+<h3 id="131-ffmpegwasm">1.3.1 ffmpeg.wasm</h3>
+<p>目前，已有开源库<a href="https://github.com/ffmpegwasm/ffmpeg.wasm">ffmpeg.wasm</a>。该库包括：</p>
+<ul>
+  <li><a href="https://github.com/ffmpegwasm/ffmpeg.wasm-core">@ffmpeg/core</a>：编译ffmpeg生成ffmpeg-core.wasm + js胶水代码。</li>
+  <li><a href="https://github.com/ffmpegwasm/ffmpeg.wasm">@ffmpeg/ffmpeg</a>：实现了调用上一步生成的胶水代码的部分，提供了load, run等API。同时，如果开发者对@ffmpeg/core不满意，也可以构建自定义的ffmpeg-core.wasm。</li>
+</ul>
+
+<p><img src="/img/2021/08/ffmpeg-wasm.png" alt="@ffmpeg/ffmpeg" />
+那么，能直接用吗？有这些问题还待解决：</p>
+<ul>
+  <li>浏览器兼容性：我们知道，浏览器的js线程是单线程的，并且与渲染线程互斥。为了不阻塞页面的渲染和js主线程，<code class="language-plaintext highlighter-rouge">@ffmpeg/core</code>在编译ffmpeg时，配置了<a href="https://emscripten.org/docs/porting/pthreads.html">多线程</a>，导致产生的js胶水代码中使用了<code class="language-plaintext highlighter-rouge">sharedarraybuffer</code>。<a href="https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/SharedArrayBuffer"><code class="language-plaintext highlighter-rouge">sharedarraybuffer</code></a>能满足主线程和worker之间的数据共享，也可以满足多个worker之间的数据共享，用于此场景中是很理想的。但是，因为<a href="https://meltdownattack.com/">安全问题</a>，所有主流浏览器均默认禁用，需要另外配置一些返回头部字段，而且<a href="https://caniuse.com/?search=sharedarraybuffer">支持度不太理想</a>，不能达到上线标准。
+ <img src="/img/2021/08/sharedarraybuffer.png" alt="SharedArrayBuffer" /></li>
+  <li>wasm冗余：<code class="language-plaintext highlighter-rouge">@ffmpeg/core</code>编译出来的<code class="language-plaintext highlighter-rouge">ffmpeg-core.wasm</code>几乎包括了ffmpeg的所有功能，<a href="https://unpkg.com/@ffmpeg/core@0.10.0/dist/ffmpeg-core.wasm">文件</a>大小是24MB（gzip后是8.5MB），其中很多是截帧不需要的。</li>
+</ul>
+
+<h3 id="132-其他平台的实现">1.3.2 其他平台的实现</h3>
+<p>根据业务的要求（支持的格式比较少），通过自定义编译ffmpeg，最后生成的wasm文件大小可以减少到4.7MB（gzip后可以更小）。
+但是，自己维护一份c语言的入口文件，用FFmpeg提供的内部库，实现截帧功能，然后再编译ffmpeg。
+这种方式比较考验对FFmpeg的理解，而且与ffmpeg的特定版本绑定，而随着FFmpeg的版本升级，ffmpeg的API、目录可能会有变更。再加上，随着业务发展，我们可能会用到ffmpeg更多的功能时，还需要修改这份c代码，可维护性比较低。</p>
+
+<h2 id="14-小结">1.4 小结</h2>
+<p>因此，最终采用的方案是，使用Webassembly截帧，具体实现：</p>
+<ol>
+  <li>自定义编译ffmpeg，优化wasm文件大小。</li>
+  <li>使用ffmpeg（v4.3.1）提供的fftools/ffmpeg.c入口文件，无需自己写c代码。</li>
+  <li>编译出不带<code class="language-plaintext highlighter-rouge">sharedarraybuffer</code>的ffmpeg-core.wasm+js，最后使用web worker运行截帧相关的业务代码，以防阻塞主线程。</li>
+  <li>调用编译生成的ffmpeg的js胶水代码，实现截帧功能，这部分可以使用<code class="language-plaintext highlighter-rouge">@ffmpeg/ffmpeg</code>。</li>
+</ol>
+
+<h1 id="2-自定义编译ffmpeg">2 自定义编译ffmpeg</h1>
+<h2 id="21-运行docker使用官方的emscripten环境">2.1 运行docker使用官方的emscripten环境</h2>
+<p>emscripten是一个WebAssembly编译器工具链。</p>
+
+<p>下载<a href="https://www.docker.com/get-started">Docker Desktop</a>，通过<a href="https://emscripten.org/docs/getting_started/downloads.html#using-the-docker-image">运行docker</a>的方式使用已经搭建好的Emscripten环境，避免本地开发环境的坑。
+mac的Docker Desktop老是连接不上，实测windows的ubuntu跑docker命令更稳定。</p>
+
+<p>在ffmpeg源码目录中，编写运行docker的脚本如下：</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c">#!/bin/bash</span>
+<span class="nb">set</span> <span class="nt">-euo</span> pipefail
+
+<span class="nv">EM_VERSION</span><span class="o">=</span>2.0.8
+
+docker pull emscripten/emsdk:<span class="nv">$EM_VERSION</span>
+docker run <span class="se">\</span>
+  <span class="nt">--rm</span> <span class="se">\</span>
+  <span class="nt">-v</span> <span class="nv">$PWD</span>:/src <span class="se">\ </span><span class="c"># 绑定挂载</span>
+  <span class="nt">-v</span> <span class="nv">$PWD</span>/wasm/cache:/emsdk_portable/.data/cache/wasm <span class="se">\</span>
+  emscripten/emsdk:<span class="nv">$EM_VERSION</span> <span class="se">\</span>
+  sh <span class="nt">-c</span> <span class="s1">'bash ./build.sh'</span>
+
+</code></pre></div></div>
+
+<h3 id="211-了解下emscripten原理">2.1.1 了解下emscripten原理</h3>
+<p>具体来说，就是C/C++等语言，经过 clang 前端变成 LLVM 中间代码（IR），再从LLVM IR到wasm。然后浏览器把 WebAssembly 下载下来，然后先经过 WebAssembly 模块，再到目标机器的汇编代码，再到机器码（x86/ARM等）。</p>
+
+<p><img src="/img/2021/08/emscripten.jpg" alt="img" /></p>
+
+<p>那，LLVM和Clang是什么呢？</p>
+<ul>
+  <li>LLVM，就是不同的前端后端使用统一的中间代码LLVM Intermediate Representation (LLVM IR)。</li>
+  <li>Clang是LLVM的一个子项目，基于LLVM架构的C/C++/Objective-C编译器前端。</li>
+</ul>
+
+<p><img src="/img/2021/08/llvm.jpg" alt="img" /></p>
+<blockquote>
+  <ul>
+    <li>Frontend前端：词法分析、语法分析、语义分析、生成中间代码</li>
+    <li>Optimizer优化器：中间代码优化（循环优化、删除无用代码等等）</li>
+    <li>Backend后端：生成目标代码。如目标代码是绝对指令代码（机器码），则这种目标代码可立即执行。如果目标代码是汇编指令代码，则需汇编器汇编之后（生成机器码）才能运行。</li>
+  </ul>
+</blockquote>
+
+<p>接下来是编写编译的脚本<code class="language-plaintext highlighter-rouge">build.sh</code>。</p>
+
+<h2 id="22-配置ffmpeg编译参数去掉冗余">2.2 配置ffmpeg编译参数，去掉冗余</h2>
+<p>ffmpeg是优秀的C/C++音视频处理库，可以实现视频截图。</p>
+
+<p>首先，我们要知道实现截图会涉及的库和组件。</p>
+
+<p>涉及到的库：</p>
+<ul>
+  <li>libavcodec：音视频的编码和解码。</li>
+  <li>libavformat：音视频的封装和解封装。</li>
+  <li>libavutil：包含一些公共的工具函数的使用库，包括算数运算，字符操作等。</li>
+  <li>libswscale：图像伸缩和像素格式转化。
+涉及的组件：</li>
+  <li>demuxer：对视频解封装</li>
+  <li>decoder：对视频解码</li>
+  <li>encoder：得到解码后的帧之后，输出图片编码</li>
+  <li>muxer：图片封装</li>
+</ul>
+
+<p>使用<a href="https://emscripten.org/docs/compiling/Building-Projects.html#integrating-with-a-build-system"><code class="language-plaintext highlighter-rouge">emconfigure</code></a>设置合适的环境参数，和配置FFmpeg编译参数。
+关于配置的说明文档：</p>
+<ul>
+  <li>运行<code class="language-plaintext highlighter-rouge">emconfigure ./configure --help</code> 查看所有可以用的配置。</li>
+  <li>关于FFMPEG 配置的详细说明可以点击<a href="https://cloud.tencent.com/developer/article/1393972">这里</a>查看。</li>
+</ul>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># configure FFMpeg with Emscripten</span>
+emconfigure ./configure 
+  <span class="nt">--target-os</span><span class="o">=</span>none        <span class="c"># use none to prevent any os specific configurations</span>
+  <span class="nt">--arch</span><span class="o">=</span>x86_32           <span class="c"># use x86_32 to achieve minimal architectural optimization</span>
+  <span class="nt">--enable-cross-compile</span>  <span class="c"># enable cross compile</span>
+  <span class="nt">--disable-x86asm</span>        <span class="c"># disable x86 asm</span>
+  <span class="nt">--disable-inline-asm</span>    <span class="c"># disable inline asm</span>
+  <span class="nt">--disable-stripping</span>     <span class="c"># disable stripping</span>
+  <span class="nt">--disable-programs</span>      <span class="c"># disable programs build (incl. ffplay, ffprobe &amp; ffmpeg)</span>
+  <span class="nt">--disable-doc</span>           <span class="c"># disable doc</span>
+  <span class="nt">--nm</span><span class="o">=</span><span class="s2">"llvm-nm"</span>
+  <span class="nt">--ar</span><span class="o">=</span>emar
+  <span class="nt">--ranlib</span><span class="o">=</span>emranlib
+  <span class="nt">--cc</span><span class="o">=</span>emcc
+  <span class="nt">--cxx</span><span class="o">=</span>em++
+  <span class="nt">--objcc</span><span class="o">=</span>emcc
+  <span class="nt">--dep-cc</span><span class="o">=</span>emcc
+  <span class="c"># 去掉不需要的库</span>
+  <span class="nt">--disable-avdevice</span>
+  <span class="nt">--disable-swresample</span>
+  <span class="nt">--disable-postproc</span>
+  <span class="nt">--disable-network</span>
+  <span class="nt">--disable-pthreads</span>
+  <span class="nt">--disable-w32threads</span>
+  <span class="nt">--disable-os2threads</span>
+  <span class="c"># 配置需要的解封装，编解码器等</span>
+  <span class="nt">--disable-everything</span> <span class="c"># 减少wasm体积的关键，除了以下的组件外的个别组件都disable</span>
+  <span class="nt">--enable-filters</span>
+  <span class="nt">--enable-muxer</span><span class="o">=</span>image2
+  <span class="nt">--enable-demuxer</span><span class="o">=</span>mov <span class="c"># mov,mp4,m4a,3gp,3g2,mj2</span>
+  <span class="nt">--enable-demuxer</span><span class="o">=</span>flv
+  <span class="nt">--enable-demuxer</span><span class="o">=</span>h264
+  <span class="nt">--enable-demuxer</span><span class="o">=</span>asf
+  <span class="nt">--enable-encoder</span><span class="o">=</span>mjpeg
+  <span class="nt">--enable-decoder</span><span class="o">=</span>hevc
+  <span class="nt">--enable-decoder</span><span class="o">=</span>h264
+  <span class="nt">--enable-decoder</span><span class="o">=</span>mpeg4
+  <span class="nt">--enable-protocol</span><span class="o">=</span>file
+
+<span class="c"># build dependencies</span>
+emmake make <span class="nt">-j4</span>
+</code></pre></div></div>
+
+<h2 id="24-生成jswasm">2.4 生成js+wasm</h2>
+<p>使用<code class="language-plaintext highlighter-rouge">emcc</code>将上一步 make 生成的链接代码编译为 JavaScript + WebAssembly。这里使用<code class="language-plaintext highlighter-rouge">fftools/ffmpeg.c</code>作为入口文件，不需要自己维护一份c语言入口文件。
+可通过<code class="language-plaintext highlighter-rouge">emcc --help</code>查看<a href="https://emscripten.org/docs/tools_reference/emcc.html#command-line-syntax">emcc参数选项</a>，以及通过<code class="language-plaintext highlighter-rouge">clang --help</code>查看<a href="https://linux.die.net/man/1/clang">clang参数选项</a>。</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>emcc
+  <span class="nt">-I</span><span class="nb">.</span> <span class="nt">-I</span>./fftools <span class="c"># Add directory to include search path</span>
+  <span class="nt">-Llibavcodec</span> <span class="nt">-Llibavdevice</span> <span class="nt">-Llibavfilter</span> <span class="nt">-Llibavformat</span> <span class="nt">-Llibavresample</span> <span class="nt">-Llibavutil</span> <span class="nt">-Llibpostproc</span> <span class="nt">-Llibswscale</span> <span class="nt">-Llibswresample</span> <span class="c"># Add directory to library search path</span>
+  <span class="nt">-Qunused-arguments</span> <span class="c"># Don't emit warning for unused driver arguments.</span>
+  <span class="nt">-o</span> wasm/dist/ffmpeg-core.js <span class="c"># output</span>
+  fftools/ffmpeg_opt.c fftools/ffmpeg_filter.c fftools/ffmpeg_hw.c fftools/cmdutils.c fftools/ffmpeg.c <span class="c"># input</span>
+  <span class="nt">-lavdevice</span> <span class="nt">-lavfilter</span> <span class="nt">-lavformat</span> <span class="nt">-lavcodec</span> <span class="nt">-lswresample</span> <span class="nt">-lswscale</span> <span class="nt">-lavutil</span> <span class="nt">-lm</span> <span class="c"># library</span>
+  <span class="nt">-s</span> <span class="nv">USE_SDL</span><span class="o">=</span>2 <span class="c"># use SDL2</span>
+  <span class="nt">-s</span> <span class="nv">MODULARIZE</span><span class="o">=</span>1 <span class="c"># use modularized version to be more flexible</span>
+  <span class="nt">-s</span> <span class="nv">EXPORT_NAME</span><span class="o">=</span><span class="s2">"createFFmpegCore"</span> <span class="c"># assign export name for browser</span>
+  <span class="nt">-s</span> <span class="nv">EXPORTED_FUNCTIONS</span><span class="o">=</span><span class="s2">"[_main]"</span> <span class="c"># export main and proxy_main funcs</span>
+  <span class="nt">-s</span> <span class="nv">EXTRA_EXPORTED_RUNTIME_METHODS</span><span class="o">=</span><span class="s2">"[FS, cwrap, ccall, setValue, writeAsciiToMemory]"</span> <span class="c"># export extra runtime methods</span>
+  <span class="nt">-s</span> <span class="nv">INITIAL_MEMORY</span><span class="o">=</span>33554432 <span class="c"># 33554432 bytes = 32MB</span>
+  <span class="nt">-s</span> <span class="nv">ALLOW_MEMORY_GROWTH</span><span class="o">=</span>1 <span class="c"># allows the total amount of memory used to change depending on the demands of the application</span>
+  <span class="nt">-s</span> <span class="nv">ASSERTIONS</span><span class="o">=</span>1 <span class="c"># for debug</span>
+  <span class="nt">--post-js</span> wasm/post-js.js <span class="c"># emits a file after the emitted code. use to expose exit function</span>
+  <span class="nt">-O3</span> <span class="c"># optimize code and reduce code size</span>
+</code></pre></div></div>
+
+<p>最后构建的ffmpeg-core.wasm大小为5MB，gzip后会更小。
+源码：<a href="https://github.com/seminelee/ffmpeg.wasm-core/blob/n4.3.1-wasm/build1.sh">build.sh</a></p>
+
+<p>到这里，编译ffmpeg完成了！接下来回到我们熟悉的前端领域。</p>
+
+<h1 id="3-实现截帧功能">3 实现截帧功能</h1>
+<h2 id="31-调用js胶水代码">3.1 调用js胶水代码</h2>
+<p>关于调用js胶水代码的这部分，在开源库<code class="language-plaintext highlighter-rouge">@ffmpeg/ffmpeg</code>已经实现了，我们可以简单地使用它的<a href="https://github.com/ffmpegwasm/ffmpeg.wasm/blob/master/docs/api.md">API</a>。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="p">{</span> <span class="nx">createFFmpeg</span> <span class="p">}</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">@ffmpeg/ffmpeg</span><span class="dl">'</span><span class="p">);</span>
+<span class="kd">const</span> <span class="nx">ffmpeg</span> <span class="o">=</span> <span class="nf">createFFmpeg</span><span class="p">({</span> <span class="na">log</span><span class="p">:</span> <span class="kc">true</span> <span class="p">});</span>
+
+<span class="p">(</span><span class="k">async </span><span class="p">()</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="k">await</span> <span class="nx">ffmpeg</span><span class="p">.</span><span class="nf">load</span><span class="p">();</span>
+  <span class="c1">// ... 省略获取时长duration部分</span>
+  <span class="kd">const</span> <span class="nx">frameNum</span> <span class="o">=</span> <span class="mi">8</span><span class="p">;</span>
+  <span class="kd">const</span> <span class="nx">per</span> <span class="o">=</span> <span class="nx">duration</span> <span class="o">/</span> <span class="p">(</span><span class="nx">frameNum</span> <span class="o">-</span> <span class="mi">1</span><span class="p">);</span>
+  <span class="k">for </span><span class="p">(</span><span class="kd">let</span> <span class="nx">i</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="nx">i</span> <span class="o">&lt;</span> <span class="nx">frameNum</span><span class="p">;</span> <span class="nx">i</span><span class="o">++</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">await</span> <span class="nx">ffmpeg</span><span class="p">.</span><span class="nf">run</span><span class="p">(</span><span class="dl">'</span><span class="s1">-ss</span><span class="dl">'</span><span class="p">,</span> <span class="s2">`</span><span class="p">${</span><span class="nb">Math</span><span class="p">.</span><span class="nf">floor</span><span class="p">(</span><span class="nx">per</span> <span class="o">*</span> <span class="nx">i</span><span class="p">)}</span><span class="s2">`</span><span class="p">,</span> <span class="dl">'</span><span class="s1">-i</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">example.mp4</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">-s</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">960x540</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">-f</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">image2</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">-frames</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">1</span><span class="dl">'</span><span class="p">,</span> <span class="s2">`frame-</span><span class="p">${</span><span class="nx">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">}</span><span class="s2">.jpeg`</span><span class="p">);</span>
+  <span class="p">}</span>
+<span class="p">})();</span>
+</code></pre></div></div>
+
+<p>期间，还发现了<code class="language-plaintext highlighter-rouge">-ss</code>放在<code class="language-plaintext highlighter-rouge">-i</code>前，可以截取指定时间的帧，而不用等待逐帧读取，可以提升截图速度。可查看相关<a href="https://ffmpeg.org/ffmpeg.html">API文档</a>。
+<img src="/img/2021/08/ffmpeg-api.png" alt="ffmpeg文档" /></p>
+
+<p>P.S.<code class="language-plaintext highlighter-rouge">@ffmpeg/ffmpeg</code>目前还不支持加载去掉<code class="language-plaintext highlighter-rouge">pthreads</code>的ffmpeg-core.wasm+js，也给该库提了<a href="https://github.com/ffmpegwasm/ffmpeg.wasm/pull/235">pr</a>。</p>
+
+<h3 id="311-javascript与c交换数据">3.1.1 JavaScript与C交换数据</h3>
+<p>那<code class="language-plaintext highlighter-rouge">load</code>和<code class="language-plaintext highlighter-rouge">run</code>方法具体是怎么实现的呢？
+这里要先了解的是，<a href="https://www.cntofu.com/book/150/zh/ch2-c-js/ch2-04-data-exchange.md">JavaScript与C交换数据</a>时，只能使用Number作为参数。因为从语言角度来说，JavaScript与C/C++有完全不同的数据体系，Number是二者唯一的交集，因此本质上二者相互调用时，都是在交换Number。</p>
+
+<p>因此如果参数是字符串、数组等非Number类型，则需要拆分为以下步骤：</p>
+<ul>
+  <li>使用<code class="language-plaintext highlighter-rouge">Module._malloc()</code>在<code class="language-plaintext highlighter-rouge">Module</code>堆中分配内存，获取地址ptr；</li>
+  <li>将字符串/数组等数据拷入内存的ptr处；</li>
+  <li>将ptr作为参数，调用C/C++函数进行处理；</li>
+  <li>使用<code class="language-plaintext highlighter-rouge">Module._free()</code>释放ptr。</li>
+</ul>
+
+<p>以下是<a href="https://github.com/ffmpegwasm/ffmpeg.wasm"><code class="language-plaintext highlighter-rouge">@ffmpeg/ffmpeg</code></a>的部分源码：</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="nx">createFFmpegCore</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">path/to/ffmpeg-core.js</span><span class="dl">'</span><span class="p">);</span>
+<span class="kd">let</span> <span class="nx">ffmpeg</span><span class="p">;</span>
+
+<span class="c1">// 加载</span>
+<span class="kd">const</span> <span class="nx">load</span> <span class="o">=</span> <span class="k">async </span><span class="p">()</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="nx">Core</span> <span class="o">=</span> <span class="k">await</span> <span class="nf">createFFmpegCore</span><span class="p">({</span>
+    <span class="na">print</span><span class="p">:</span> <span class="p">(</span><span class="nx">message</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{},</span>
+  <span class="p">});</span>
+  <span class="nx">ffmpeg</span> <span class="o">=</span> <span class="nx">Core</span><span class="p">.</span><span class="nf">cwrap</span><span class="p">(</span><span class="dl">'</span><span class="s1">_main</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">number</span><span class="dl">'</span><span class="p">,</span> <span class="p">[</span><span class="dl">'</span><span class="s1">number</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">number</span><span class="dl">'</span><span class="p">]);</span> <span class="c1">// cwrap调用导出的主函数</span>
+<span class="p">};</span>
+
+<span class="kd">const</span> <span class="nx">parseArgs</span>  <span class="o">=</span> <span class="p">(</span><span class="nx">Core</span><span class="p">,</span> <span class="nx">args</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="kd">const</span> <span class="nx">argsPtr</span> <span class="o">=</span> <span class="nx">Core</span><span class="p">.</span><span class="nf">_malloc</span><span class="p">(</span><span class="nx">args</span><span class="p">.</span><span class="nx">length</span> <span class="o">*</span> <span class="nb">Uint32Array</span><span class="p">.</span><span class="nx">BYTES_PER_ELEMENT</span><span class="p">);</span>
+  <span class="nx">args</span><span class="p">.</span><span class="nf">forEach</span><span class="p">((</span><span class="nx">s</span><span class="p">,</span> <span class="nx">idx</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
+    <span class="kd">const</span> <span class="nx">buf</span> <span class="o">=</span> <span class="nx">Core</span><span class="p">.</span><span class="nf">_malloc</span><span class="p">(</span><span class="nx">s</span><span class="p">.</span><span class="nx">length</span> <span class="o">+</span> <span class="mi">1</span><span class="p">);</span>
+    <span class="nx">Core</span><span class="p">.</span><span class="nf">writeAsciiToMemory</span><span class="p">(</span><span class="nx">s</span><span class="p">,</span> <span class="nx">buf</span><span class="p">);</span>
+    <span class="nx">Core</span><span class="p">.</span><span class="nf">setValue</span><span class="p">(</span><span class="nx">argsPtr</span> <span class="o">+</span> <span class="p">(</span><span class="nb">Uint32Array</span><span class="p">.</span><span class="nx">BYTES_PER_ELEMENT</span> <span class="o">*</span> <span class="nx">idx</span><span class="p">),</span> <span class="nx">buf</span><span class="p">,</span> <span class="dl">'</span><span class="s1">i32</span><span class="dl">'</span><span class="p">);</span>
+  <span class="p">});</span>
+  <span class="k">return</span> <span class="p">[</span><span class="nx">args</span><span class="p">.</span><span class="nx">length</span><span class="p">,</span> <span class="nx">argsPtr</span><span class="p">];</span> <span class="c1">// [数组的长度, 数组的ptr]</span>
+<span class="p">};</span>
+
+<span class="c1">// 执行ffmpeg命令</span>
+<span class="kd">const</span> <span class="nx">run</span> <span class="o">=</span> <span class="p">(...</span><span class="nx">_args</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="k">return</span> <span class="k">new</span> <span class="nc">Promise</span><span class="p">((</span><span class="nx">resolve</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
+    <span class="nf">ffmpeg</span><span class="p">(...</span><span class="nf">parseArgs</span><span class="p">(</span><span class="nx">Core</span><span class="p">,</span> <span class="nx">_args</span><span class="p">));</span> <span class="c1">// 传入命令参数</span>
+  <span class="p">});</span>
+<span class="p">};</span>
+
+<span class="nx">module</span><span class="p">.</span><span class="nx">exports</span> <span class="o">=</span> <span class="p">{</span>
+  <span class="nx">load</span><span class="p">,</span>
+  <span class="nx">run</span><span class="p">,</span>
+<span class="p">};</span>
+</code></pre></div></div>
+
+<h1 id="4-web-worker">4 web worker</h1>
+<p>因为在构建中没有配置<code class="language-plaintext highlighter-rouge">-s USE_PTHREADS=1 </code>，上面调用<code class="language-plaintext highlighter-rouge">ffmpeg</code>的方法会阻塞js主线程和页面的渲染。比如，在生成推荐封面的同时，无法更新上传视频的进度状态，用户点击页面上的其他按钮也无法响应等。因此，需要增加一个web worker来运行。
+<a href="https://developer.mozilla.org/zh-CN/docs/Web/API/Web_Workers_API/Using_web_workers"><code class="language-plaintext highlighter-rouge">Web Worker</code></a>是在与浏览器页面线程分开的线程上运行的脚本，可以用于从页面线程分流几乎所有繁重的处理。主线程和worker可以通过<code class="language-plaintext highlighter-rouge">postMessage()</code>方法和<code class="language-plaintext highlighter-rouge">onmessage</code>事件进行通信。</p>
+
+<p>但使用<code class="language-plaintext highlighter-rouge">postMessage()</code>方法和<code class="language-plaintext highlighter-rouge">onmessage</code>事件进行编写通信过程会使代码显得繁琐。这里推荐使用<a href="https://github.com/GoogleChromeLabs/comlink"><code class="language-plaintext highlighter-rouge">Comlink</code></a> (1.1kB)，使代码变得更友好，让通信变得无感知。</p>
+
+<p>比如截帧的通信：
+main.js</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="o">*</span> <span class="nx">as</span> <span class="nx">Comlink</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">Comlink</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">async</span> <span class="kd">function</span> <span class="nf">onFileUpload</span><span class="p">(</span><span class="nx">file</span><span class="p">)</span> <span class="p">{</span>
+  <span class="kd">const</span> <span class="nx">ffmpegWorker</span> <span class="o">=</span> <span class="nx">Comlink</span><span class="p">.</span><span class="nf">wrap</span><span class="p">(</span><span class="k">new</span> <span class="nc">Worker</span><span class="p">(</span><span class="dl">'</span><span class="s1">./worker.js</span><span class="dl">'</span><span class="p">));</span>
+  <span class="kd">const</span> <span class="nx">frameU8Arrs</span> <span class="o">=</span> <span class="k">await</span> <span class="nx">ffmpegWorker</span><span class="p">.</span><span class="nf">getFrames</span><span class="p">(</span><span class="nx">file</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div></div>
+<p>worker.js</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="o">*</span> <span class="nx">as</span> <span class="nx">Comlink</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">Comlink</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">async</span> <span class="kd">function</span> <span class="nf">getFrames</span><span class="p">(</span><span class="nx">file</span><span class="p">)</span> <span class="p">{</span>
+  <span class="c1">// ...</span>
+  <span class="c1">// 先获取时长duration等</span>
+  <span class="kd">const</span> <span class="nx">frameNum</span> <span class="o">=</span> <span class="mi">8</span><span class="p">;</span>
+  <span class="kd">const</span> <span class="nx">per</span> <span class="o">=</span> <span class="nx">duration</span> <span class="o">/</span> <span class="p">(</span><span class="nx">frameNum</span> <span class="o">-</span> <span class="mi">1</span><span class="p">);</span>
+  <span class="kd">let</span> <span class="nx">frameU8Arrs</span> <span class="o">=</span> <span class="p">[];</span>
+  <span class="k">for </span><span class="p">(</span><span class="kd">let</span> <span class="nx">i</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="nx">i</span> <span class="o">&lt;</span> <span class="nx">frameNum</span><span class="p">;</span> <span class="nx">i</span><span class="o">++</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">await</span> <span class="nx">ffmpeg</span><span class="p">.</span><span class="nf">run</span><span class="p">(</span><span class="dl">'</span><span class="s1">-ss</span><span class="dl">'</span><span class="p">,</span> <span class="s2">`</span><span class="p">${</span><span class="nb">Math</span><span class="p">.</span><span class="nf">floor</span><span class="p">(</span><span class="nx">per</span> <span class="o">*</span> <span class="nx">i</span><span class="p">)}</span><span class="s2">`</span><span class="p">,</span> <span class="dl">'</span><span class="s1">-i</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">example.mp4</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">-s</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">960x540</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">-f</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">image2</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">-frames</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">1</span><span class="dl">'</span><span class="p">,</span> <span class="s2">`frame-</span><span class="p">${</span><span class="nx">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">}</span><span class="s2">.jpeg`</span><span class="p">);</span>
+  <span class="p">}</span>
+  <span class="c1">// 从MEMFS获取图片二进制数据Uint8Array</span>
+  <span class="k">for </span><span class="p">(</span><span class="kd">let</span> <span class="nx">i</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="nx">i</span> <span class="o">&lt;</span> <span class="nx">frameNum</span><span class="p">;</span> <span class="nx">i</span><span class="o">++</span><span class="p">)</span> <span class="p">{</span>
+    <span class="kd">const</span> <span class="nx">u8arr</span> <span class="o">=</span> <span class="k">await</span> <span class="nx">ffmpeg</span><span class="p">.</span><span class="nc">FS</span><span class="p">(</span><span class="dl">'</span><span class="s1">readFile</span><span class="dl">'</span><span class="p">,</span> <span class="s2">`frame-</span><span class="p">${</span><span class="nx">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">}</span><span class="s2">.jpeg`</span><span class="p">);</span> 
+    <span class="nx">frameU8Arrs</span><span class="p">.</span><span class="nf">push</span><span class="p">(</span><span class="nx">u8arr</span><span class="p">);</span>
+    <span class="nx">ffmpeg</span><span class="p">.</span><span class="nc">FS</span><span class="p">(</span><span class="dl">'</span><span class="s1">unlink</span><span class="dl">'</span><span class="p">,</span> <span class="nx">fileName</span><span class="p">);</span>
+  <span class="p">}</span>
+  <span class="k">return</span> <span class="nx">frameU8Arrs</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="nx">Comlink</span><span class="p">.</span><span class="nf">expose</span><span class="p">({</span>
+  <span class="nx">getFrames</span><span class="p">,</span>
+<span class="p">});</span>
+</code></pre></div></div>
+<p><code class="language-plaintext highlighter-rouge">Comlink</code>是基于Es6 <code class="language-plaintext highlighter-rouge">Proxy</code>和<code class="language-plaintext highlighter-rouge">postMessage()</code>的RPC实现。例子中，<code class="language-plaintext highlighter-rouge">ffmpegWorker</code>是位于worker.js中的对象，main.js里拿到的只是<code class="language-plaintext highlighter-rouge">ffmpegWorker</code>的本体的句柄，实际上<code class="language-plaintext highlighter-rouge">ffmpegWorker.getFrames</code>等方法的执行也是在worker.js上运行的。
+唯一一个坑点是这个库的<a href="https://github.com/GoogleChromeLabs/comlink/issues/477">产出是es6代码</a>，还需要通过构建配置转为es5代码。</p>
+<h2 id="41-webpack配置">4.1 webpack配置</h2>
+<p>另外，如果你使用webpack，可能还会遇到无法加载正确的<code class="language-plaintext highlighter-rouge">worker.js</code>路径的问题。可以这样配置<a href="https://www.npmjs.com/package/worker-plugin"><code class="language-plaintext highlighter-rouge">worker-plugin</code></a>。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="nx">WorkerPlugin</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">worker-plugin</span><span class="dl">'</span><span class="p">);</span>
+<span class="kd">const</span> <span class="nx">isPub</span> <span class="o">=</span> <span class="kc">true</span><span class="p">;</span> <span class="c1">// 是否生产环境</span>
+<span class="p">{</span>
+  <span class="c1">// ...</span>
+  <span class="na">plugins</span><span class="p">:</span> <span class="p">[</span>
+    <span class="k">new</span> <span class="nc">WorkerPlugin</span><span class="p">({</span>
+      <span class="na">globalObject</span><span class="p">:</span> <span class="dl">'</span><span class="s1">this</span><span class="dl">'</span><span class="p">,</span>
+      <span class="na">filename</span><span class="p">:</span> <span class="nx">isPub</span> <span class="p">?</span> <span class="dl">'</span><span class="s1">[name].[chunkhash:9].worker.js</span><span class="dl">'</span> <span class="p">:</span> <span class="dl">'</span><span class="s1">[name].worker.js</span><span class="dl">'</span><span class="p">,</span>
+    <span class="p">}),</span>
+  <span class="p">],</span>
+<span class="p">}</span>
+</code></pre></div></div>
+
+<h1 id="5-上线效果">5 上线效果</h1>
+<p>上线后，对于支持该方案的浏览器，用户无需等待视频上传完成，即可选择、编辑视频封面。</p>
+
+<p>而且，比起在后台读取视频后截帧，前端截帧的耗时也大大缩小了。这在视频大小越大的视频越明显。</p>
+
+<h1 id="6-后续优化点">6 后续优化点</h1>
+<h2 id="61-提高浏览器支持率">6.1 提高浏览器支持率</h2>
+<p>在部分浏览器报错，之后持续优化，提高浏览器支持率。（如Safari某版本fetch wasm报错）。</p>
+<h2 id="62-减少wasm文件大小">6.2 减少wasm文件大小</h2>
+<p>wasm体积还有减少的空间。（如在编译配置中配置了<code class="language-plaintext highlighter-rouge">enable-filters</code>使用了所有的filters）。</p>
+<h2 id="63-读取视频文件优化">6.3 读取视频文件优化</h2>
+<p>因为默认使用MEMFS，会将视频文件整个存入内存中，然后处理。大的视频文件如800MB+的视频文件，在Firefox 90版本，运行任务时内存占用会接近3G，还会出现浏览器崩溃的情况。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="nx">getVideoInfo</span> <span class="o">=</span> <span class="k">async </span><span class="p">(</span><span class="nx">file</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="c1">// ...先实现fileToUint8Array方法</span>
+  <span class="kd">const</span> <span class="nx">bufferArr</span> <span class="o">=</span> <span class="k">await</span> <span class="nf">fileToUint8Array</span><span class="p">(</span><span class="nx">file</span><span class="p">);</span>
+  <span class="nx">ffmpeg</span><span class="p">.</span><span class="nc">FS</span><span class="p">(</span><span class="dl">'</span><span class="s1">writeFile</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">example.mp4</span><span class="dl">'</span><span class="p">,</span> <span class="nx">bufferArr</span><span class="p">);</span> <span class="c1">// 先保存到MEMFS</span>
+  <span class="k">await</span> <span class="nx">ffmpeg</span><span class="p">.</span><span class="nf">run</span><span class="p">(</span><span class="dl">'</span><span class="s1">-i</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">example.mp4</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">-loglevel</span><span class="dl">'</span><span class="p">,</span> <span class="dl">'</span><span class="s1">info</span><span class="dl">'</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div></div>
+<p><img src="/img/2021/08/firefox.png" alt="firefox" /></p>
+
+<p>目前想到的方案是，使用<a href="https://emscripten.org/docs/api_reference/Filesystem-API.html#filesystem-api-workerfs">WORKERFS</a>。WORKERFS运行在 Web Worker 中，提供对 woker 内部的 File 和 Blob 对象的只读访问，而无需将整个数据复制到内存中，符合我们的需求。
+ <img src="/img/2021/08/workerfs.png" alt="workerfs" /></p>
+
+<h1 id="参考">参考</h1>
+<ul>
+  <li><a href="https://jeromewu.github.io/build-ffmpeg-webassembly-version-part-2-compile-with-emscripten/">Build FFmpeg WebAssembly version (= ffmpeg.wasm): Part.2 Compile with Emscripten</a></li>
+  <li><a href="https://juejin.cn/post/6854573219454844935">前端视频帧提取 ffmpeg + Webassembly</a></li>
+</ul>]]></content><author><name></name></author><category term="media" /><category term="ffmpeg" /><category term="wasm" /><summary type="html"><![CDATA[0 背景 目前在业务场景中，用户上传视频，等待视频上传成功后，后台会跑截帧服务，最后返回图片作为推荐封面，展示给用户。这个方案需要等待视频上传后，后台读取视频，再跑截帧任务，用户等待时间比较长。]]></summary></entry><entry><title type="html">用electron实现播放flash小游戏</title><link href="http://localhost:4000/app/2021/08/08/electron-flash.html" rel="alternate" type="text/html" title="用electron实现播放flash小游戏" /><published>2021-08-08T01:27:13+12:00</published><updated>2021-08-08T01:27:13+12:00</updated><id>http://localhost:4000/app/2021/08/08/electron-flash</id><content type="html" xml:base="http://localhost:4000/app/2021/08/08/electron-flash.html"><![CDATA[<h1 id="0-背景">0 背景</h1>
+<p>从小学开始，我就很喜欢玩4399上的<a href="http://www.4399.com/flash/17801_4.htm">宠物连连看flash小游戏</a>。</p>
+
+<p>然而，因为flash的安全性等问题，很多浏览器都不再支持flash。比如chrome，自 2021 年起，<a href="https://www.blog.google/products/chrome/saying-goodbye-flash-chrome/">在任何版本的 Chrome 中，Flash 内容（包括音频和视频）都将无法再正常播放</a>，并且从v88起完全移除Flash插件的相关代码。
+<!-- more -->
+<img src="/img/2021/08/game.png" alt="不能玩了" /></p>
+
+<h1 id="1-解决方案">1 解决方案</h1>
+<p>因此，我想到了，利用 Electron ，指定一个低于v88的版本的chromium，使用 Pepper Flash 插件加载钟爱的flash小游戏，以供随时娱乐^ ^。</p>
+
+<h2 id="11-electron原理">1.1 electron原理</h2>
+<p><a href="https://www.electronjs.org/docs">Electron</a>是一个使用 JavaScript、HTML 和 CSS 构建桌面应用程序的框架。它嵌入了 Chromium 和 Node.js，允许您使用 JavaScript、HTML 和 CSS  代码创建 在Windows、 macOS和Linux上运行的跨平台应用。</p>
+
+<p>按我的理解，就是利用Node.js创建一个服务，把开发者写好的网页部署到Node.js服务中，并在Chromium浏览器中打开这个网址。</p>
+
+<h2 id="12-主要代码">1.2 主要代码</h2>
+<p>版本：项目中的<code class="language-plaintext highlighter-rouge">electron</code>版本为<code class="language-plaintext highlighter-rouge">^11.4.7</code>，chromium版本为<code class="language-plaintext highlighter-rouge">87.0.4280.141</code>。</p>
+
+<p>在<code class="language-plaintext highlighter-rouge">index.html</code>，就只放一个宠物连连看flash小游戏。</p>
+<div class="language-html highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="cp">&lt;!DOCTYPE html&gt;</span>
+<span class="nt">&lt;html&gt;</span>
+  <span class="nt">&lt;head&gt;</span>
+    <span class="nt">&lt;meta</span> <span class="na">charset=</span><span class="s">"UTF-8"</span><span class="nt">&gt;</span>
+    <span class="c">&lt;!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP --&gt;</span>
+    <span class="nt">&lt;meta</span> <span class="na">http-equiv=</span><span class="s">"Content-Security-Policy"</span> <span class="na">content=</span><span class="s">"default-src 'self'; script-src 'self'"</span><span class="nt">&gt;</span>
+    <span class="nt">&lt;meta</span> <span class="na">http-equiv=</span><span class="s">"X-Content-Security-Policy"</span> <span class="na">content=</span><span class="s">"default-src 'self'; script-src 'self'"</span><span class="nt">&gt;</span>
+    <span class="nt">&lt;title&gt;</span>宠物连连看<span class="nt">&lt;/title&gt;</span>
+    <span class="nt">&lt;link</span> <span class="na">rel=</span><span class="s">"stylesheet"</span> <span class="na">type=</span><span class="s">"text/css"</span> <span class="na">href=</span><span class="s">"./electron/main.css"</span> <span class="nt">/&gt;</span>
+  <span class="nt">&lt;/head&gt;</span>
+  <span class="nt">&lt;body</span> <span class="na">style=</span><span class="s">"margin: 0;"</span><span class="nt">&gt;</span>
+    <span class="nt">&lt;embed</span> <span class="na">class=</span><span class="s">"game"</span> <span class="na">src=</span><span class="s">"./electron/assets/game.swf"</span><span class="nt">&gt;</span> <span class="nt">&lt;/embed&gt;</span>
+  <span class="nt">&lt;/body&gt;</span>
+<span class="nt">&lt;/html&gt;</span>
+</code></pre></div></div>
+<p>在<code class="language-plaintext highlighter-rouge">window.js</code>中，实现创建窗口方法，打开<code class="language-plaintext highlighter-rouge">index.html</code>。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code>  
+<span class="kd">const</span> <span class="p">{</span> <span class="nx">BrowserWindow</span> <span class="p">}</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">electron</span><span class="dl">'</span><span class="p">);</span>
+<span class="kd">const</span> <span class="nx">path</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">path</span><span class="dl">'</span><span class="p">);</span>
+
+<span class="kd">function</span> <span class="nf">createWindow</span> <span class="p">()</span> <span class="p">{</span>
+  <span class="kd">const</span> <span class="nx">win</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">BrowserWindow</span><span class="p">({</span>
+    <span class="na">width</span><span class="p">:</span> <span class="mi">800</span><span class="p">,</span>
+    <span class="na">height</span><span class="p">:</span> <span class="mi">600</span><span class="p">,</span>
+    <span class="na">useContentSize</span><span class="p">:</span> <span class="kc">true</span><span class="p">,</span>
+    <span class="na">webPreferences</span><span class="p">:</span> <span class="p">{</span>
+      <span class="na">plugins</span><span class="p">:</span> <span class="kc">true</span><span class="p">,</span>
+    <span class="p">}</span>
+  <span class="p">});</span>
+
+  <span class="nx">win</span><span class="p">.</span><span class="nf">loadFile</span><span class="p">(</span><span class="dl">'</span><span class="s1">index.html</span><span class="dl">'</span><span class="p">);</span>
+  <span class="kd">const</span> <span class="nx">contents</span> <span class="o">=</span> <span class="nx">win</span><span class="p">.</span><span class="nx">webContents</span><span class="p">;</span>
+  <span class="nx">contents</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="dl">"</span><span class="s2">did-finish-load</span><span class="dl">"</span><span class="p">,</span> <span class="p">()</span> <span class="o">=&gt;</span> <span class="p">{</span>
+    <span class="nx">contents</span><span class="p">.</span><span class="nf">insertCSS</span><span class="p">(</span><span class="dl">"</span><span class="s2">html, body { height: 100vh; width: 100vw; }</span><span class="dl">"</span><span class="p">);</span>
+  <span class="p">});</span>
+<span class="p">}</span>
+
+<span class="nx">module</span><span class="p">.</span><span class="nx">exports</span> <span class="o">=</span> <span class="nx">createWindow</span><span class="p">;</span>
+</code></pre></div></div>
+<p>在<code class="language-plaintext highlighter-rouge">plugins.js</code>中，根据不同的操作系统引入不同的Pepper Flash 插件。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="nx">getFlashPlugin</span> <span class="o">=</span> <span class="p">()</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="k">if </span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">platform</span> <span class="o">===</span> <span class="dl">"</span><span class="s2">win32</span><span class="dl">"</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">if </span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">arch</span> <span class="o">===</span> <span class="dl">"</span><span class="s2">x64</span><span class="dl">"</span><span class="p">)</span> <span class="p">{</span>
+      <span class="k">return</span> <span class="p">{</span>
+        <span class="na">pluginPath</span><span class="p">:</span> <span class="dl">"</span><span class="s2">pepflashplayer64_34_0_0_164.dll</span><span class="dl">"</span><span class="p">,</span>
+        <span class="na">version</span><span class="p">:</span> <span class="dl">"</span><span class="s2">34.0.0.164</span><span class="dl">"</span><span class="p">,</span>
+      <span class="p">};</span>
+    <span class="p">}</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+      <span class="na">pluginPath</span><span class="p">:</span> <span class="dl">"</span><span class="s2">pepflashplayer32_32_0_0_363.dll</span><span class="dl">"</span><span class="p">,</span>
+      <span class="na">version</span><span class="p">:</span> <span class="dl">"</span><span class="s2">32.0.0.363</span><span class="dl">"</span><span class="p">,</span>
+    <span class="p">};</span>
+  <span class="p">}</span>
+
+  <span class="k">if </span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">platform</span> <span class="o">===</span> <span class="dl">"</span><span class="s2">darwin</span><span class="dl">"</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">return</span> <span class="p">{</span>
+      <span class="na">pluginPath</span><span class="p">:</span> <span class="dl">"</span><span class="s2">PepperFlashPlayer.plugin</span><span class="dl">"</span><span class="p">,</span>
+      <span class="na">version</span><span class="p">:</span> <span class="dl">"</span><span class="s2">30.0.0.127</span><span class="dl">"</span><span class="p">,</span>
+    <span class="p">};</span>
+  <span class="p">}</span>
+
+  <span class="k">return</span> <span class="kc">null</span><span class="p">;</span>
+<span class="p">};</span>
+
+<span class="nx">module</span><span class="p">.</span><span class="nx">exports</span> <span class="o">=</span> <span class="p">{</span>
+  <span class="nx">getFlashPlugin</span>
+<span class="p">};</span>
+</code></pre></div></div>
+<p>在<code class="language-plaintext highlighter-rouge">main.js</code>中引入<code class="language-plaintext highlighter-rouge">plugins.js</code>和<code class="language-plaintext highlighter-rouge">window.js</code>并调用。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="p">{</span> <span class="nx">app</span><span class="p">,</span> <span class="nx">BrowserWindow</span> <span class="p">}</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">electron</span><span class="dl">'</span><span class="p">);</span>
+<span class="kd">const</span> <span class="nx">path</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">path</span><span class="dl">'</span><span class="p">);</span>
+<span class="kd">const</span> <span class="p">{</span> <span class="nx">getFlashPlugin</span> <span class="p">}</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">./plugins</span><span class="dl">'</span><span class="p">);</span> 
+<span class="kd">const</span> <span class="nx">createWindow</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">./window</span><span class="dl">'</span><span class="p">);</span> 
+
+<span class="c1">// 获得系统里面flash插件的位置</span>
+<span class="kd">const</span> <span class="nx">flashPlugin</span> <span class="o">=</span> <span class="nf">getFlashPlugin</span><span class="p">();</span>
+<span class="kd">let</span> <span class="nx">flashFlag</span> <span class="o">=</span> <span class="kc">false</span><span class="p">;</span>
+<span class="k">if </span><span class="p">(</span><span class="nx">flashPlugin</span><span class="p">)</span> <span class="p">{</span>
+  <span class="kd">const</span> <span class="p">{</span> <span class="nx">pluginPath</span><span class="p">,</span> <span class="nx">version</span> <span class="p">}</span> <span class="o">=</span> <span class="nx">flashPlugin</span><span class="p">;</span>
+  <span class="nx">app</span><span class="p">.</span><span class="nx">commandLine</span><span class="p">.</span><span class="nf">appendSwitch</span><span class="p">(</span><span class="dl">"</span><span class="s2">ppapi-flash-path</span><span class="dl">"</span><span class="p">,</span> <span class="nx">path</span><span class="p">.</span><span class="nf">join</span><span class="p">(</span><span class="nx">__dirname</span><span class="p">,</span> <span class="dl">'</span><span class="s1">assets</span><span class="dl">'</span><span class="p">,</span> <span class="nx">pluginPath</span><span class="p">));</span>
+  <span class="nx">app</span><span class="p">.</span><span class="nx">commandLine</span><span class="p">.</span><span class="nf">appendSwitch</span><span class="p">(</span><span class="dl">"</span><span class="s2">ppapi-flash-version</span><span class="dl">"</span><span class="p">,</span> <span class="nx">version</span><span class="p">);</span>
+  <span class="nx">flashFlag</span> <span class="o">=</span> <span class="kc">true</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="nx">app</span><span class="p">.</span><span class="nf">whenReady</span><span class="p">().</span><span class="nf">then</span><span class="p">(()</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="k">if </span><span class="p">(</span><span class="o">!</span><span class="nx">flashFlag</span><span class="p">)</span> <span class="p">{</span>
+    <span class="nx">console</span><span class="p">.</span><span class="nf">error</span><span class="p">(</span><span class="dl">'</span><span class="s1">get flash plugin error</span><span class="dl">'</span><span class="p">);</span>
+  <span class="p">}</span>
+  <span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="dl">'</span><span class="s1">chrome version: </span><span class="dl">'</span><span class="p">,</span> <span class="nx">process</span><span class="p">.</span><span class="nx">versions</span><span class="p">.</span><span class="nx">chrome</span><span class="p">);</span> <span class="c1">//  Chromium v88 以上版本（包含 v88）内核的浏览器不再支持 Flash</span>
+  <span class="nf">createWindow</span><span class="p">();</span>
+<span class="p">});</span>
+
+<span class="c1">// 如果没有窗口打开则打开一个窗口 (macOS)</span>
+<span class="nx">app</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="dl">'</span><span class="s1">activate</span><span class="dl">'</span><span class="p">,</span> <span class="nf">function </span><span class="p">()</span> <span class="p">{</span>
+  <span class="k">if </span><span class="p">(</span><span class="nx">BrowserWindow</span><span class="p">.</span><span class="nf">getAllWindows</span><span class="p">().</span><span class="nx">length</span> <span class="o">===</span> <span class="mi">0</span><span class="p">)</span> <span class="nf">createWindow</span><span class="p">()</span>
+<span class="p">});</span>
+
+<span class="c1">// 关闭所有窗口时退出应用-windows--linux</span>
+<span class="nx">app</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="dl">'</span><span class="s1">window-all-closed</span><span class="dl">'</span><span class="p">,</span> <span class="nf">function </span><span class="p">()</span> <span class="p">{</span>
+  <span class="k">if </span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">platform</span> <span class="o">!==</span> <span class="dl">'</span><span class="s1">darwin</span><span class="dl">'</span><span class="p">)</span> <span class="nx">app</span><span class="p">.</span><span class="nf">quit</span><span class="p">()</span>
+<span class="p">});</span>
+</code></pre></div></div>
+<p>详细代码可看下面的源码。</p>
+
+<h1 id="2-源码">2 源码</h1>
+<p>github仓库：https://github.com/seminelee/electron-flash-linklink
+只需运行简单的命令，你就能得到一个桌面版的flash小游戏应用！希望你能收获你想要的快乐！</p>
+
+<h1 id="3-最终效果">3 最终效果</h1>
+<p><img src="/img/2021/08/game-electron.png" alt="最终效果" /></p>
+
+<h1 id="参考">参考</h1>
+<ul>
+  <li><a href="https://www.bookstack.cn/read/electronjs-8.0.0-zh/tutorial-using-pepper-flash-plugin.md">使用 Pepper Flash 插件</a></li>
+  <li><a href="https://www.electronjs.org/docs">electron 文档</a></li>
+</ul>]]></content><author><name></name></author><category term="app" /><category term="electron" /><category term="flash" /><summary type="html"><![CDATA[0 背景 从小学开始，我就很喜欢玩4399上的宠物连连看flash小游戏。]]></summary></entry><entry><title type="html">视频直播知识之四：直播DEMO——RTMP推流和HTTP-FLV拉流</title><link href="http://localhost:4000/live/2021/06/21/video-4.html" rel="alternate" type="text/html" title="视频直播知识之四：直播DEMO——RTMP推流和HTTP-FLV拉流" /><published>2021-06-21T09:00:01+12:00</published><updated>2021-06-21T09:00:01+12:00</updated><id>http://localhost:4000/live/2021/06/21/video-4</id><content type="html" xml:base="http://localhost:4000/live/2021/06/21/video-4.html"><![CDATA[<h1 id="前言">前言</h1>
+<p>这篇文章主要记录直播DEMO的实现，主要通过RTMP推流，通过HTTP-FLV拉流，并在页面中播放。</p>
+
+<!-- more -->
+
+<p>同系列文章：</p>
+<ol>
+  <li><a href="http://seminelee.com/2021/03/01/video-1/">视频直播知识之一：数据的采集和编码</a></li>
+  <li><a href="http://seminelee.com/2021/05/07/video-2/">视频直播知识之二：推流、拉流和服务端处理</a></li>
+  <li><a href="http://seminelee.com/2021/05/30/video-3/">视频直播知识之三：播放端播放</a></li>
+  <li><a href="http://seminelee.com/2021/06/20/video-4/">视频直播知识之四：直播DEMO——RTMP推流和HTTP-FLV拉流</a></li>
+</ol>
+
+<h1 id="1-搭建流媒体服务器">1 搭建流媒体服务器</h1>
+<p>安装添加RTMP和HTTP-FLV模块的Nginx，并进行配置。
+如果已安装过nginx，可以跳过安装步骤，直接添加模块，这里不再赘述。</p>
+<h2 id="11-安装nginx">1.1 安装Nginx</h2>
+<p>以CentOS系统为例：
+首先更新CentOS系统</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>yum update
+</code></pre></div></div>
+<p>安装编译nginx所需的开发包</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>yum <span class="nb">install </span>gcc
+yum <span class="nb">install </span>pcre pcre-devel
+yum <span class="nb">install </span>openssl openssl-devel
+yum <span class="nb">install </span>wget unzip
+</code></pre></div></div>
+<p>下载<code class="language-plaintext highlighter-rouge">nginx</code>和<code class="language-plaintext highlighter-rouge">nginx-http-flv-module</code>（也可以用<code class="language-plaintext highlighter-rouge">git clone</code>）。<code class="language-plaintext highlighter-rouge">nginx-http-flv-module</code>基于<code class="language-plaintext highlighter-rouge">nginx-rtmp-module</code>，所以不用再单独安装<code class="language-plaintext highlighter-rouge">nginx-rtmp-module</code>。</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>wget http://nginx.org/download/nginx-1.20.1.tar.gz <span class="c"># 可到http://nginx.org/download/查看stable版本</span>
+wget https://github.com/winshining/nginx-http-flv-module/archive/refs/heads/master.zip
+<span class="nb">tar</span> <span class="nt">-zxvf</span> nginx-1.20.1.tar.gz
+unzip master.zip
+</code></pre></div></div>
+<p>添加模块，编译和安装nginx。</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">cd </span>nginx-1.20.1
+./configure <span class="nt">--with-http_ssl_module</span> <span class="nt">--with-http_secure_link_module</span> <span class="nt">--add-module</span><span class="o">=</span>../nginx-http-flv-module-master
+make
+<span class="nb">sudo </span>make <span class="nb">install</span>
+</code></pre></div></div>
+<p><code class="language-plaintext highlighter-rouge">make install</code>后，nginx默认会安装在<code class="language-plaintext highlighter-rouge">/usr/local/nginx/</code>目录下。</p>
+<h2 id="12-nginx配置">1.2 Nginx配置</h2>
+<p>在<code class="language-plaintext highlighter-rouge">/usr/local/nginx/conf/nginx.conf</code>中，添加相关的配置。</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>http <span class="o">{</span>
+    server <span class="o">{</span>
+        listen 80<span class="p">;</span>
+        location /flv <span class="o">{</span>
+            flv_live on<span class="p">;</span> <span class="c">#打开 HTTP 播放 FLV 直播流功能</span>
+            chunked_transfer_encoding on<span class="p">;</span> <span class="c">#支持 'Transfer-Encoding: chunked' 方式回复</span>
+
+            add_header <span class="s1">'Access-Control-Allow-Origin'</span> <span class="s1">'*'</span><span class="p">;</span> <span class="c">#添加额外的 HTTP 头</span>
+            add_header <span class="s1">'Access-Control-Allow-Credentials'</span> <span class="s1">'true'</span><span class="p">;</span> <span class="c">#添加额外的 HTTP 头</span>
+        <span class="o">}</span>
+    <span class="o">}</span>
+<span class="o">}</span>
+rtmp_auto_push on<span class="p">;</span>
+rtmp <span class="o">{</span>
+    server <span class="o">{</span>
+        listen 1935<span class="p">;</span>
+        notify_method get<span class="p">;</span>
+        access_log  /var/log/nginx/access.log<span class="p">;</span>
+        chunk_size 4096<span class="p">;</span>
+        application live <span class="o">{</span>
+            <span class="c"># 开启直播模式</span>
+            live on<span class="p">;</span>
+            <span class="c"># 允许从任何源push流</span>
+            allow publish all<span class="p">;</span>
+            <span class="c"># 允许从任何地方来播放流</span>
+            allow play all<span class="p">;</span>
+            <span class="c"># 20秒内没有push，就断开链接。</span>
+            drop_idle_publisher 20s<span class="p">;</span>
+        <span class="o">}</span>
+    <span class="o">}</span>
+<span class="o">}</span>
+</code></pre></div></div>
+<ul>
+  <li>rtmp推流地址：
+ <code class="language-plaintext highlighter-rouge">rtmp://example.com[:port]/appname/streamname</code></li>
+  <li>http-flv拉流播放地址：
+ <code class="language-plaintext highlighter-rouge">http://example.com[:port]/dir?[port=xxx&amp;]app=appname&amp;stream=streamname</code></li>
+</ul>
+
+<p>更多配置可以参考<a href="https://github.com/winshining/nginx-http-flv-module/blob/master/README.CN.md">nginx-http-flv-module README</a>。
+检查配置，重启nginx。</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>/usr/local/nginx/sbin/nginx <span class="nt">-t</span>
+systemctl reload nginx
+</code></pre></div></div>
+
+<h2 id="13-试验">1.3 试验</h2>
+<p>可以在本地<a href="http://ffmpeg.org/download.html#build-linux">下载安装ffmpeg</a>ffmpeg后，读取一个mp4文件，推流到上面搭建的直播服务，来进行试验。
+命令如下，<code class="language-plaintext highlighter-rouge">test.mp4</code>就是你本地的视频文件名称，<code class="language-plaintext highlighter-rouge">live</code>是前面配置的application名称，<code class="language-plaintext highlighter-rouge">test</code>就是自定义的流名称。</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ffmpeg <span class="nt">-re</span> <span class="nt">-i</span> test.mp4 <span class="nt">-c</span> copy <span class="nt">-f</span> flv <span class="s2">"rtmp://example.com[:port]/live/test"</span>
+</code></pre></div></div>
+<p>看到如下的信息即开始推流了。
+<img src="/img/2021/06/ffmpeg-push.png" alt="播放流程" />
+可以执行<code class="language-plaintext highlighter-rouge">ffplay</code>命令在本地观看正在直播的视频。</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ffplay <span class="s2">"rtmp://example.com[:port]/live/test"</span>
+</code></pre></div></div>
+
+<h1 id="2-数据采集和推流">2 数据采集和推流</h1>
+<p>以windows为例，首先查询本机的音视频采集设备：</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ffmpeg <span class="nt">-list_devices</span> <span class="nb">true</span> <span class="nt">-f</span> dshow <span class="nt">-i</span> dummy
+</code></pre></div></div>
+<p>推流摄像头和麦克风内容，<code class="language-plaintext highlighter-rouge">USB2.0 PC CAMERA</code>和<code class="language-plaintext highlighter-rouge">麦克风 (USB2.0 MIC)</code>是上面查询的结果。</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ffmpeg <span class="nt">-f</span> dshow <span class="nt">-i</span> <span class="nv">video</span><span class="o">=</span><span class="s2">"USB2.0 PC CAMERA"</span>:audio<span class="o">=</span><span class="s2">"麦克风 (USB2.0 MIC)"</span> <span class="nt">-vcodec</span> libx264 <span class="nt">-acodec</span> aac <span class="nt">-f</span> flv <span class="s2">"rtmp://example.com[:port]/live/test"</span>
+</code></pre></div></div>
+<p>更多命令可以查看<a href="http://ffmpeg.org/ffmpeg.html">ffmpeg的文档</a>。</p>
+
+<h1 id="3-拉流">3 拉流</h1>
+<p>开发前端页面，借助<a href="https://github.com/bilibili/flv.js">flv.js</a>拉流。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="nx">React</span><span class="p">,</span> <span class="p">{</span> <span class="nx">createRef</span><span class="p">,</span> <span class="nx">RefObject</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">react</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">import</span> <span class="nx">flvjs</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">flv.js/dist/flv.js</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">import</span> <span class="dl">'</span><span class="s1">./index.css</span><span class="dl">'</span><span class="p">;</span>
+
+<span class="kr">interface</span> <span class="nx">IProps</span> <span class="p">{</span>
+<span class="p">}</span>
+
+<span class="kr">interface</span> <span class="nx">IState</span> <span class="p">{</span>
+<span class="p">}</span>
+
+<span class="kd">class</span> <span class="nc">Live</span> <span class="kd">extends</span> <span class="nc">React</span><span class="p">.</span><span class="nx">Component</span><span class="o">&lt;</span><span class="nx">IProps</span><span class="p">,</span> <span class="nx">IState</span><span class="o">&gt;</span> <span class="p">{</span>
+
+  <span class="nf">constructor</span><span class="p">(</span><span class="na">props</span><span class="p">:</span> <span class="nx">IProps</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">super</span><span class="p">(</span><span class="nx">props</span><span class="p">);</span>
+    <span class="k">this</span><span class="p">.</span><span class="nx">state</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="p">};</span>
+  <span class="p">}</span>
+
+  <span class="nx">_videoRef</span> <span class="o">=</span> <span class="p">(</span><span class="nf">createRef</span><span class="p">()</span> <span class="nx">as</span> <span class="nx">RefObject</span><span class="o">&lt;</span><span class="nx">HTMLVideoElement</span><span class="o">&gt;</span><span class="p">);</span>
+
+  <span class="nf">componentDidMount</span><span class="p">()</span> <span class="p">{</span>
+    <span class="k">if </span><span class="p">(</span><span class="nx">flvjs</span><span class="p">.</span><span class="nf">isSupported</span><span class="p">())</span> <span class="p">{</span>
+      <span class="kd">const</span> <span class="nx">videoElement</span> <span class="o">=</span> <span class="k">this</span><span class="p">.</span><span class="nx">_videoRef</span><span class="p">.</span><span class="nx">current</span><span class="p">;</span>
+      <span class="k">try</span> <span class="p">{</span>
+        <span class="kd">const</span> <span class="nx">flvPlayer</span> <span class="o">=</span> <span class="nx">flvjs</span><span class="p">.</span><span class="nf">createPlayer</span><span class="p">({</span>
+          <span class="na">type</span><span class="p">:</span> <span class="dl">'</span><span class="s1">flv</span><span class="dl">'</span><span class="p">,</span>
+          <span class="na">url</span><span class="p">:</span> <span class="dl">'</span><span class="s1">https://example.com[:port]/flv?app=live&amp;stream=test</span><span class="dl">'</span>
+        <span class="p">});</span>
+        <span class="nx">flvPlayer</span><span class="p">.</span><span class="nf">attachMediaElement</span><span class="p">(</span><span class="nx">videoElement</span><span class="p">);</span>
+        <span class="nx">flvPlayer</span><span class="p">.</span><span class="nf">load</span><span class="p">();</span>
+        <span class="nx">flvPlayer</span><span class="p">.</span><span class="nf">play</span><span class="p">();</span>
+      <span class="p">}</span> <span class="k">catch </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span> <span class="p">{</span>
+        <span class="nx">console</span><span class="p">.</span><span class="nf">error</span><span class="p">(</span><span class="nx">e</span><span class="p">);</span>
+      <span class="p">}</span>
+    <span class="p">}</span>
+  <span class="p">}</span>
+
+  <span class="nf">render</span><span class="p">()</span> <span class="p">{</span>
+    <span class="k">return </span><span class="p">(</span>
+      <span class="o">&lt;</span><span class="nx">div</span><span class="o">&gt;</span>
+        <span class="o">&lt;</span><span class="nx">video</span> <span class="nx">ref</span><span class="o">=</span><span class="p">{</span><span class="k">this</span><span class="p">.</span><span class="nx">_videoRef</span><span class="p">}</span> <span class="nx">className</span><span class="o">=</span><span class="dl">"</span><span class="s2">video</span><span class="dl">"</span> <span class="nx">controls</span><span class="o">=</span><span class="p">{</span><span class="kc">true</span><span class="p">}</span> <span class="nx">muted</span><span class="o">=</span><span class="p">{</span><span class="kc">true</span><span class="p">}</span><span class="o">&gt;&lt;</span><span class="sr">/video</span><span class="err">&gt;
+</span>      <span class="o">&lt;</span><span class="sr">/div</span><span class="err">&gt;
+</span>    <span class="p">);</span>
+  <span class="p">}</span>
+
+<span class="p">}</span>
+
+<span class="k">export</span> <span class="k">default</span> <span class="nx">Live</span><span class="p">;</span>
+</code></pre></div></div>
+<p>效果如下：
+<img src="/img/2021/06/live.png" alt="直播demo" /></p>
+
+<h1 id="参考">参考</h1>
+<ul>
+  <li><a href="https://www.jibing57.com/2020/07/29/how-to-setup-nginx-rtmp-on-centos-7/">CentOS 7中搭建基础的Nginx RMPT服务器</a></li>
+</ul>]]></content><author><name></name></author><category term="live" /><category term="视频" /><summary type="html"><![CDATA[前言 这篇文章主要记录直播DEMO的实现，主要通过RTMP推流，通过HTTP-FLV拉流，并在页面中播放。]]></summary></entry><entry><title type="html">视频直播知识之三：播放端播放</title><link href="http://localhost:4000/live/2021/05/31/video-3.html" rel="alternate" type="text/html" title="视频直播知识之三：播放端播放" /><published>2021-05-31T04:56:18+12:00</published><updated>2021-05-31T04:56:18+12:00</updated><id>http://localhost:4000/live/2021/05/31/video-3</id><content type="html" xml:base="http://localhost:4000/live/2021/05/31/video-3.html"><![CDATA[<h1 id="前言">前言</h1>
+<p>这篇文章主要记录拉流后，在播放端解码和渲染等相关知识。</p>
+
+<!-- more -->
+
+<p>同系列文章：</p>
+<ol>
+  <li><a href="http://seminelee.com/2021/03/01/video-1/">视频直播知识之一：数据的采集和编码</a></li>
+  <li><a href="http://seminelee.com/2021/05/07/video-2/">视频直播知识之二：推流、拉流和服务端处理</a></li>
+  <li><a href="http://seminelee.com/2021/05/30/video-3/">视频直播知识之三：播放端播放</a></li>
+  <li><a href="http://seminelee.com/2021/06/20/video-4/">视频直播知识之四：直播DEMO——RTMP推流和HTTP-FLV拉流</a></li>
+</ol>
+
+<h1 id="1-播放流程">1 播放流程</h1>
+<p>拿到流数据之后，一个传统的客户端播放器播放一个视频流经过了如下各个环节：
+<img src="/img/2021/05/video-play.png" alt="播放流程" /></p>
+<h2 id="11-解封装">1.1 解封装</h2>
+<p>在开始播放的之前，需要根据封装的格式（如mp4等）把图像、声音、字幕(可能不存在)等从拉取的流数据中分离出来，这个分离的行为和过程就是解封装(demux)。</p>
+
+<p>在解封装之后获得图像、声音、字幕等基本流，而后基本流可以通过解码器进行解码。</p>
+
+<h2 id="12-解码">1.2 解码</h2>
+<p>在解封装之后，需要根据视频的编码格式（如H.264、H.265等）对分离出来的原始码流进行解码，生成音、视频播放器可播放的数据。</p>
+<ul>
+  <li>音频解码获得的数据是PCM采样数据。</li>
+  <li>视频解码获得的数据是一幅YUV或RGB图像数据。</li>
+</ul>
+
+<h2 id="13-渲染">1.3 渲染</h2>
+<p>渲染，指的是将解码后的数据，在 pc 硬件上（显示器、扬声器）进行播放。负责渲染的模块我们称之为渲染器(Render)，Web 播放器一般使用 video 标签来嵌入。</p>
+
+<h1 id="参考">参考</h1>
+<ul>
+  <li><a href="https://www.yuque.com/webmedia/handbook/video-resolution-ratio">多媒体前端手册</a></li>
+  <li><a href="https://fed.taobao.org/blog/2019/03/19/web-player-h265/">Web端H.265播放器研发解密</a></li>
+</ul>]]></content><author><name></name></author><category term="live" /><category term="视频" /><summary type="html"><![CDATA[前言 这篇文章主要记录拉流后，在播放端解码和渲染等相关知识。]]></summary></entry><entry><title type="html">视频直播知识之二：推流、拉流和服务端处理</title><link href="http://localhost:4000/live/2021/05/08/video-2.html" rel="alternate" type="text/html" title="视频直播知识之二：推流、拉流和服务端处理" /><published>2021-05-08T09:52:29+12:00</published><updated>2021-05-08T09:52:29+12:00</updated><id>http://localhost:4000/live/2021/05/08/video-2</id><content type="html" xml:base="http://localhost:4000/live/2021/05/08/video-2.html"><![CDATA[<h1 id="前言">前言</h1>
+<p>这篇文章主要记录在采集端推流，在拉流端拉流所使用的流媒体传输协议，以及在服务器端进行转码、安全检测和CDN分发等相关知识。</p>
+
+<!-- more -->
+
+<p>同系列文章：</p>
+<ol>
+  <li><a href="http://seminelee.com/2021/03/01/video-1/">视频直播知识之一：数据的采集和编码</a></li>
+  <li><a href="http://seminelee.com/2021/05/07/video-2/">视频直播知识之二：推流、拉流和服务端处理</a></li>
+  <li><a href="http://seminelee.com/2021/05/30/video-3/">视频直播知识之三：播放端播放</a></li>
+  <li><a href="http://seminelee.com/2021/06/20/video-4/">视频直播知识之四：直播DEMO——RTMP推流和HTTP-FLV拉流</a></li>
+</ol>
+
+<h1 id="1-推流和拉流">1 推流和拉流</h1>
+<ul>
+  <li>推流，指把采集阶段封包好的内容传输到服务器的过程。要想用于推流还必须把音视频数据使用传输协议进行封装，变成流数据。常用的传输协议有RTSP、RTMP、HLS等。</li>
+  <li>拉流，指服务器已有直播内容，根据协议类型（如RTMP、RTP、RTSP、HTTP等），与服务器建立连接并接收数据，进行拉取的过程。</li>
+</ul>
+
+<p>接下来，介绍推流和拉流常用的流媒体传输协议。</p>
+
+<h1 id="2-流媒体传输协议">2 流媒体传输协议</h1>
+<h2 id="21-rtmp推流和拉流">2.1 RTMP（推流和拉流）</h2>
+<p><strong>RTMP</strong> （Real Time Messaging Protocol，实时消息传输协议）是目前主流的流媒体传输协议，广泛用于直播领域。是Macromedia（后被Adobe收购）为Flash Video（Flash播放器，简称flv）开发的私有协议，视频必须是H264编码，音频必须是AAC或MP3编码，基本都封装成FLV（flv tag）格式的流文件。</p>
+
+<p><strong>优点：</strong></p>
+<ul>
+  <li>专为流媒体开发的协议，对底层的优化比其它协议更加优秀，</li>
+  <li>在采集端，基本上所有的编码器（拍照app之类）都支持RTMP输出；在拉流端，PC端主流浏览器（特别是windows的浏览器）对flash播放器支持程度高。</li>
+  <li>延迟相对较低，一般延时在 2-5s 之间，适用于一般的视频会议，互动式直播</li>
+  <li>CDN 支持良好，主流的 CDN 厂商都支持</li>
+</ul>
+
+<p><strong>缺点：</strong></p>
+<ul>
+  <li>基于TCP，传输成本高，在弱网环境下问题显著。且RTMP协议本身初次建立连接的时候握手过程也较复杂。</li>
+  <li>FLV格式的流文件必须使用flash播放器才能播放，移动端浏览器支持程度低。</li>
+</ul>
+
+<h2 id="22-http-flv-拉流">2.2 HTTP-FLV (拉流)</h2>
+<p>HTTP-FLV ，即将流媒体数据封装成 FLV 格式，然后通过 HTTP 协议传输给客户端。</p>
+
+<p><strong>优点</strong> ：</p>
+<ul>
+  <li>HTTP长连接，可以通过 HTTP 302 跳转灵活调度/负载均衡，支持使用 HTTPS 加密传输。</li>
+  <li>HTTP本身没有复杂的状态交互。所以从延迟角度来看，HTTP-FLV要优于RTMP。</li>
+</ul>
+
+<p><strong>缺点</strong> ：</p>
+<ul>
+  <li>数据格式是flv，与RTMP一样，面临浏览器兼容的问题。需要借助Flv.js库实现，而<a href="https://github.com/bilibili/flv.js/blob/master/docs/livestream.md#compatibility">Flv.js也有部分浏览器不支持</a>。
+    <blockquote>
+      <p><strong>Flv.js</strong> ，一个实现了在 HTML5 视频中播放 FLV 格式视频的 JavaScript 库。它的工作原理是将 FLV 文件流转码复用成 ISO BMFF（MP4 碎片）片段，然后通过 Media Source Extensions 将 MP4 片段不断往<code class="language-plaintext highlighter-rouge">video</code>容器里添加数据，达到更新视频内容的目的。</p>
+    </blockquote>
+  </li>
+</ul>
+
+<h2 id="23-hls拉流">2.3 HLS（拉流）</h2>
+<p>HLS （HTTP Live Streaming）, 是由 Apple 公司实现的基于 HTTP 的媒体流传输协议。它把一段视频流，分成一个个小的基于HTTP的文件来下载。当媒体流正在播放时，客户端可以根据当前网络环境，方便地在不同的码率流中做切换，以实现更好的观影体验。
+传输内容包括两部分：
+ 1.M3U8描述文件；
+ 2.TS媒体文件。TS媒体文件中的视频必须是H264编码，音频必须是AAC或MP3编码。</p>
+
+<p><strong>优点</strong> ：</p>
+<ul>
+  <li>可以用HTML5<code class="language-plaintext highlighter-rouge">video</code>播放，浏览器兼容性较好</li>
+</ul>
+
+<p><strong>缺点</strong>:</p>
+<ul>
+  <li>首次握手时间较长，HLS 首次连接时，总共的延时包括：TCP 握手，m3u8 文件下载，ts 文件下载。</li>
+  <li>直播延迟较高，需要5-20s延迟。根据ts切片间隔，每隔一段时间生成 TS 文件，并更新 M3U8 文件。比如间隔为12s，直播的环境里媒体服务器要等到12s的数据推上来才能返回给播放端。</li>
+</ul>
+
+<h2 id="24-dash拉流">2.4 DASH（拉流）</h2>
+<p>DASH（Dynamic Adaptive Streaming over HTTP） ，是一种在互联网上传送动态码率的Video Streaming技术。类似于苹果的HLS，都通过 HTTP 运行，使用 TCP 作为其传输协议，通过配套的索引文件将视频分成多个片段，并提供自适应比特率流式传输。B站，youtube都在使用。</p>
+
+<p><strong>与HLS的区别</strong> ：</p>
+<ul>
+  <li>编码格式：MPEG-DASH 允许使用任何编码标准。HLS 与之相反，需要使用 H.264 或 H.265。</li>
+  <li>分段：MPEG-DASH 通常将视频分割成比 HLS 更小的片段进行交付。HLS 的默认段长度为 10 秒，而 MPEG-DASH 片段的长度通常为 2-4 秒。</li>
+  <li>标准化：MPEG-DASH 是国际标准。HLS 由 Apple 开发，尽管已得到广泛支持，但尚未作为国际标准发布。</li>
+  <li>HTML5 支持：HLS 自动受到 HTML5 的支持，但 MPEG-DASH 不行，需要借助Dash.js库（与Flv.js类似，利用Media Source Extensions播放 MPEG-DASH 内容）。</li>
+</ul>
+
+<h2 id="25-webrtc推流和拉流">2.5 WebRTC（推流和拉流）</h2>
+<p><strong>WebRTC</strong> (Web Real-Time Communications) 是一项实时通讯技术，它允许网络应用或者站点，在不借助中间媒介的情况下，建立浏览器之间 <strong>点对点</strong> （Peer-to-Peer）的连接，实现视频流和（或）音频流或者其他任意数据的传输，常用于视频/电话会议和连麦中。
+WebRTC架构如下图，从上往下分别是：
+<img src="/img/2021/05/webrtc.png" alt="WebRTC架构" /></p>
+<ul>
+  <li><strong>Web API 层</strong> ：面向前端开发者提供标准API（javascirpt），即对webrtc的核心层的C++ API的封装。</li>
+  <li><strong>WebRTC C++ API层</strong> ：提供给WebAPI层的核心层的C++ API，包括媒体捕获设备管理和连接。</li>
+  <li><strong>Session层</strong> ：上下文管理层，音频、视频、非音视频的数据传输</li>
+  <li><strong>设备引擎和传输模块</strong> ：音频引擎、视频引擎、传输模块。在传输模块中:
+    <ul>
+      <li><strong>RTP</strong> （Real-time Transport Protocol或简写RTP）是一个网络传输协议，详细说明了在互联网上传递音频和视频的标准数据包格式。<strong>SRTP</strong>(SecureReal-time Transport Protocol)是在RTP的基础上加入了安全机制的传输协议;</li>
+      <li>多路复用（Multiplexing），多个流复用同一个通道。</li>
+      <li>利用 <strong>NAT</strong> 穿透技术连接远程节点，实现 <strong>P2P</strong> ，如 ICE、STUN 和 TURN。
+        <blockquote>
+          <p>对等式网络（简称 <strong>P2P</strong>），是无中心服务器、依靠用户群（peers）交换信息的互联网体系，它的作用在于，减低以往网路传输中的节点，以降低资料遗失的风险。
+ <strong>NAT</strong> （Network Address Translation），是在IP数据包通过路由器或防火墙时重写来源IP地址或目的IP地址的技术，主要是将内部的私有IP地址（private IP）转换成可以在公网使用的公网IP（public IP），最初为了解决公网IP地址短缺问题。因此，在p2p网络中，需要 <strong>NAT</strong> 穿透技术才能在外网传输。</p>
+        </blockquote>
+      </li>
+    </ul>
+  </li>
+  <li>硬件设备：包括音视频的采集设备、网络IO。</li>
+</ul>
+
+<p><strong>优点</strong>:</p>
+<ul>
+  <li>底层基于 SRTP 和 UDP，弱网情况优化空间大</li>
+  <li>可以实现点对点通信，通信双方延时低</li>
+  <li>对于Web开发，W3C 标准，PC端<a href="https://caniuse.com/?search=webRTC">主流浏览器支持程度高</a>。Google 在背后支撑。</li>
+</ul>
+
+<p><strong>缺点</strong>:</p>
+<ul>
+  <li>UDP 的可靠性传输，如丢包重传、网络抖动的处理</li>
+  <li>移动端浏览器支持度低</li>
+  <li>ICE,STUN,TURN 传统 CDN 没有类似的服务提供</li>
+  <li>涉及多个协议，学习成本比较高。</li>
+</ul>
+
+<h2 id="26-小结">2.6 小结</h2>
+<p>在直播推流的场景中，RTMP 协议为流媒体而设计，且比起WebRTC，CDN支持度较高，在推流中使用RTMP比较多。
+在直播拉流的场景中，</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>RTMP</th>
+      <th>HTTP-FLV</th>
+      <th>HLS</th>
+      <th>DASH</th>
+      <th> </th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>连接</td>
+      <td>HTTP 短连接</td>
+      <td>TCP 长连接</td>
+      <td>HTTP 长连接</td>
+      <td>HTTP 长连接</td>
+    </tr>
+    <tr>
+      <td>数据分段</td>
+      <td>连续流</td>
+      <td>连续流</td>
+      <td>切片</td>
+      <td>切片</td>
+    </tr>
+    <tr>
+      <td>延时</td>
+      <td>快</td>
+      <td>快</td>
+      <td>慢（根据切片情况）</td>
+      <td>慢（切片间隔通常比HLS更短）</td>
+    </tr>
+    <tr>
+      <td>Web 兼容性</td>
+      <td>较差</td>
+      <td>较差，但可以利用MediaSource实现</td>
+      <td>好</td>
+      <td>较差，但可以利用MediaSource实现。编码格式的支持和标准化比HLS好</td>
+    </tr>
+  </tbody>
+</table>
+
+<ul>
+  <li>优先使用 HTTP-FLV，因为它延迟小，性能也不差。</li>
+  <li>不支持 flv.js 就使用 Flash播放器播 RTMP 流。</li>
+  <li>不想用Flash兼容也可以用DASH/HLS，但延迟较高。</li>
+</ul>
+
+<h1 id="3-服务器处理">3 服务器处理</h1>
+<h2 id="31-转码">3.1 转码</h2>
+<p><strong>码率</strong> ，是数据传输时单位时间传送的数据位数，一般我们用的单位是kbps即千位每秒。码率越大，精度越高，处理出来的文件就越接近原始文件，文件体积也越大。
+<strong>转码</strong> （Video Transcoding）是指将已经压缩编码的视频码流转换成另一个视频码流，以适应不同的网络带宽、不同的终端处理能力和不同的用户需求。转码本质上是一个先解码，再编码的过程，因此转换前后的码流可能遵循相同的视频编码标准，也可能不遵循相同的视频编码标准。</p>
+
+<p>在直播的场景中，实时转码功能即为同一路推流同时提供多种码率（清晰度）的播流地址服务，以达到播放端实现清晰度切换。
+清晰度对应的分辨率和码率一般如下：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>清晰度</th>
+      <th>分辨率（高、宽自适应）</th>
+      <th>码率（Kbps）</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>流畅</td>
+      <td>360</td>
+      <td>460</td>
+    </tr>
+    <tr>
+      <td>标清</td>
+      <td>432</td>
+      <td>640</td>
+    </tr>
+    <tr>
+      <td>高清</td>
+      <td>648</td>
+      <td>1200</td>
+    </tr>
+    <tr>
+      <td>超清</td>
+      <td>1080</td>
+      <td>2100</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>在上传视频的场景中，转码还包括：把各种格式的视频转成兼容性高的格式如mp4；输出gif；倍速转码等等。</p>
+
+<h2 id="32-安全检测">3.2 安全检测</h2>
+<p>视频检测，鉴黄，暴恐识别等。</p>
+
+<h2 id="33-cdn分发">3.3 CDN分发</h2>
+<p>内容分发网络（CDN）能够实时地根据网络流量和各节点的连接、负载状况以及到用户的距离和响应时间等综合信息将用户的请求重新导向离用户最近的服务节点上。其目的是使用户可就近取得所需内容，解决 Internet网络拥挤的状况，提高用户访问网站的响应速度。
+直播传输网络有别于传统 CDN 的痛点：</p>
+<ul>
+  <li>流媒体协议的支持，包括 RTMP，HLS ，HTTP-FLV 等。</li>
+  <li>从推流端到播放端，延迟控制在 1~3 秒之间。</li>
+  <li>中国公司出海已成大势，CDN 需要更多的海外节点。</li>
+</ul>
+
+<h1 id="参考">参考</h1>
+<ul>
+  <li><a href="https://blog.qiniu.com/archives/6914">《视频直播技术详解》系列之五：推流和传输</a></li>
+  <li><a href="https://www.upyun.com/tech/article/352/RTMP%E3%80%81HTTP-FLV%E3%80%81HLS%EF%BC%8C%E4%BD%A0%E4%BA%86%E8%A7%A3%E5%B8%B8%E8%A7%81%E7%9A%84%E4%B8%89%E5%A4%A7%E7%9B%B4%E6%92%AD%E5%8D%8F%E8%AE%AE%E5%90%97.html">RTMP、HTTP-FLV、HLS，你了解常见的三大直播协议吗</a></li>
+  <li><a href="https://driverzhang.github.io/post/%E7%9B%B4%E6%92%AD%E5%8D%8F%E8%AE%AErtmphlshttp-flv/">直播协议RTMP、HLS、HTTP FLV</a></li>
+  <li><a href="https://www.cnblogs.com/ssyfj/p/14778839.html">WebRTC学习（一）WebRTC了解</a></li>
+  <li>
+    <table>
+      <tbody>
+        <tr>
+          <td>[什么是 MPEG-DASH？</td>
+          <td>HLS 与 DASH](https://www.cloudflare.com/zh-cn/learning/video/what-is-mpeg-dash/)</td>
+        </tr>
+      </tbody>
+    </table>
+  </li>
+  <li><a href="https://www.bilibili.com/read/cv855111/">我们为什么使用DASH</a></li>
+</ul>]]></content><author><name></name></author><category term="live" /><category term="视频" /><summary type="html"><![CDATA[前言 这篇文章主要记录在采集端推流，在拉流端拉流所使用的流媒体传输协议，以及在服务器端进行转码、安全检测和CDN分发等相关知识。]]></summary></entry><entry><title type="html">视频直播知识之一：数据的采集和编码</title><link href="http://localhost:4000/live/2021/03/02/video-1.html" rel="alternate" type="text/html" title="视频直播知识之一：数据的采集和编码" /><published>2021-03-02T09:56:18+13:00</published><updated>2021-03-02T09:56:18+13:00</updated><id>http://localhost:4000/live/2021/03/02/video-1</id><content type="html" xml:base="http://localhost:4000/live/2021/03/02/video-1.html"><![CDATA[<h1 id="前言">前言</h1>
+<p>笔者打算从零开始学习视频直播的知识，借此记录下学习路线。
+首先，一个完整的直播流程主要包括：</p>
+<ol>
+  <li>数据的采集和编码（在采集端采集、滤镜等处理、编码）</li>
+  <li>推流、拉流和服务端处理（推流、拉流用到的流媒体传输协议，在服务器端进行转码、安全检测、CDN分发）</li>
+  <li>播放端播放（拉流后播放端解码和渲染）</li>
+</ol>
+
+<p><img src="/img/2021/03/video-live.jpeg" alt="视频直播框架" />
+这篇文章主要记录在推流端视频的采集、滤镜等处理、编码相关的知识。
+<!-- more -->
+同系列文章：</p>
+<ol>
+  <li><a href="http://seminelee.com/2021/03/01/video-1/">视频直播知识之一：数据的采集和编码</a></li>
+  <li><a href="http://seminelee.com/2021/05/07/video-2/">视频直播知识之二：推流、拉流和服务端处理</a></li>
+  <li><a href="http://seminelee.com/2021/05/30/video-3/">视频直播知识之三：播放端播放</a></li>
+  <li><a href="http://seminelee.com/2021/06/20/video-4/">视频直播知识之四：直播DEMO——RTMP推流和HTTP-FLV拉流</a></li>
+</ol>
+
+<h1 id="1-数据采集">1 数据采集</h1>
+<p>采集，是视频直播开始的第一个环节，用户可以通过不同的终端采集视频。
+视频的采集过程主要由摄像头等设备拍摄成YUV或其他编码的原始数据。原始视频的格式常见的有YUV（YUV420，YUV422，YUV444等）。
+音频的采集过程主要通过麦克风等设备将环境中的模拟信号采集成PCM或其他编码的原始数据。</p>
+
+<h2 id="11-原始视频数据编码">1.1 原始视频数据编码</h2>
+<p>首先了解下描述视频的几个参数：</p>
+<ul>
+  <li>帧率，指视频每秒钟包括的画面数量（FPS，Frame per second），即帧数。帧率越高，视频就越逼真、越流畅。</li>
+  <li>分辨率，用于度量图像内数据量多少的一个参数，和视频清晰度息息相关。
+    <h3 id="111-rgb">1.1.1 RGB</h3>
+    <p><a href="https://zh.wikipedia.org/wiki/%E4%B8%89%E5%8E%9F%E8%89%B2%E5%85%89%E6%A8%A1%E5%BC%8F#%E8%AE%A1%E7%AE%97%E6%9C%BA%E6%98%BE%E7%A4%BA%E6%A8%A1%E5%BC%8F">RGB</a>图像中，每个像素点都有 <strong>红（R）、绿（G）、蓝（B）</strong> 三个原色
+<img src="/img/2021/03/rgb.png" alt="RGB" /></p>
+  </li>
+  <li><strong>RGB24</strong> ：每像素24位（bits per pixel，bpp）编码的RGB值：使用三个8位无符号整数（0到255）表示红色、绿色和蓝色的强度。一个像素点就是24bit，即3个字节（3B），一张1920 * 1080的图片就是1920 * 1080 * 3 / 1024 / 1024 = 2.63MB。
+ <img src="/img/2021/03/rgb24.png" alt="RGB24" /></li>
+  <li><strong>RGB32</strong> ：就是带alpha通道的RGB24，余下的8比特用来表示像素的透明度（Alpha）。</li>
+</ul>
+
+<p>以一个分辨率1920×1280，帧率30的视频为例，以RGB编码，一秒的视频大小是1920×1280x24x30=1769472000bit，约等于211MB，如果是90分钟的视频就是约1112GB。这太大了，因此，我们需要另一种更节省带宽的编码格式。</p>
+
+<h3 id="112-yuv">1.1.2 YUV</h3>
+<p>YUV颜色编码采用的是 <strong>明亮度（Y）</strong> 和 <strong>色度（UV）</strong> 来指定像素的颜色，是利用人眼对亮度敏感而对色度相对不敏感的特点，通过缩减色度采样以减少数据量，并且图像质量不会明显下降的色彩模式。
+<img src="/img/2021/03/yuv.jpeg" alt="YUV" /></p>
+<ul>
+  <li><strong>Y</strong> 表示明亮度（Luminance 或 Luma），也就是灰阶值。黑白视频的像素就只有Y。</li>
+  <li><strong>U</strong> 和 <strong>V</strong> 表示的则是色度（Chrominance 或Chroma），作用是描述影像色调和饱和度。UV表示的色域不能代表RGB色域中所有可用的颜色。如下图，里面的正方形是Y=0.5时，UV表示的色域。
+<img src="/img/2021/03/yuv-uv.jpeg" alt="YUV-UV" /></li>
+</ul>
+
+<p>YUV将亮度（Y）信息和色度（UV）信息分离，并对色度（UV）信息采用更“狠”一点的压缩方案。比起RGB，大多数<a href="https://zh.wikipedia.org/wiki/YUV">YUV</a>格式平均使用的每像素位数都少于24位，从而占用更少的带宽。
+<img src="/img/2021/03/yuv-format.png" alt="YUV格式" /></p>
+<ul>
+  <li>YUV444：完全取样。</li>
+  <li>YUV422：水平2:1取样，垂直完全采样。</li>
+  <li>YUV420：水平2:1取样，垂直2:1采样。是比较常见的格式，比RGB24小了二分之一。</li>
+</ul>
+
+<h3 id="113-rgb与yuv的相互转换">1.1.3 RGB与YUV的相互转换</h3>
+<p>对于图像显示器来说，它是通过 RGB 模型来显示图像的，而在传输图像数据时又是使用 YUV 模型，这是因为 YUV模型可以节省带宽。因此就需要采集图像时将 RGB 模型转换到 YUV 模型，显示时再将YUV 模型转换为RGB 模型.</p>
+<ul>
+  <li>RGB转YUV
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>  Y = 0.299 * R + 0.587 * G + 0.114 * B
+  U = -0.147 * R - 0.289 * G + 0.436 * B 
+  V = 0.615 * R - 0.515 * G - 0.100 * B
+</code></pre></div>    </div>
+  </li>
+  <li>YUV 转RGB
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>  R = Y + 1.14 * V
+  G = Y - 0.39 * U - 0.58 * V 
+  B = Y + 2.03 * U
+</code></pre></div>    </div>
+  </li>
+</ul>
+
+<h2 id="12-原始音频数据编码">1.2 原始音频数据编码</h2>
+<p>描述PCM数据的几个参数：</p>
+<ul>
+  <li>采样频率：8kHz(电话)、44.1kHz(CD)、48kHz(DVD)。采样频率越高，数据量就越大，同时音频质量也就越高。</li>
+  <li>位宽：常用的位宽是 8bit 或者 16bit。位宽表示每一个采样点的大小，位数越多，数据量就越大，同时音频质量也就越高。</li>
+  <li>声道数：常见的有1（单声道）和2（双声道）。音频的采集和播放是可以叠加的，声道表示声音录制时的音源数量或回放时相应的扬声器数量。</li>
+  <li>音频帧：一般约定俗成取 2.5ms~60ms 为单位的数据量为一帧音频。这个时间被称之为“采样时间”。</li>
+</ul>
+
+<h1 id="2-处理">2 处理</h1>
+<h2 id="21-视频处理">2.1 视频处理</h2>
+<p>视频处理包含美颜、水印、以及各种自定义滤镜等处理。</p>
+<ul>
+  <li>磨皮的技术术语是“去噪”，也即对图像中的噪点进行去除或者模糊化处理，常见的去噪算法有均值模糊、高斯模糊和中值滤波等。</li>
+  <li>水印可用于简单是版权保护，或者进行广告设置。</li>
+  <li>滤镜：把静态图像或者视频的每一帧进行图片处理，通过像素点坐标和RGB颜色值变化实现。</li>
+</ul>
+
+<p>ios可依靠开源库<a href="https://github.com/BradLarson/GPUImage">GPUImage</a>实现，android也有对应的<a href="https://github.com/cats-oss/android-gpuimage">android-gpuimage</a>。</p>
+<blockquote>
+  <p>GPUImage: 基于OpenGL图像和视频处理的跨平台框架。GPUImage提供了各种各样的滤镜，还可以实现磨皮、水印等功能。
+OpenGL：OpenGL（Open Graphics Library）是个定义了一个跨编程语言、跨平台的编程接口的规格，它用于三维图象（二维的亦可）。OpenGL是个专业的图形程序接口，是一个功能强大，调用方便的底层图形库。
+OpenGL ES:  OpenGL ES (OpenGL for Embedded Systems) 是 OpenGL三维图形 API 的子集，针对手机、PDA和游戏主机等嵌入式设备而设计。</p>
+</blockquote>
+
+<h2 id="22-音频处理">2.2 音频处理</h2>
+<p>音频处理包含混音、降噪和声音特效等处理。</p>
+
+<h1 id="3-编码与封装">3 编码与封装</h1>
+<p>即使是YUV420格式的原始视频，数据存储空间还是很大的。这些数据需要经过压缩编码，然后封装成用户可以直接播放的文件，比如mp4、mkv等等。</p>
+<h2 id="31-编码">3.1 编码</h2>
+<ul>
+  <li>视频编码：视频编码是为了将视频像素数据压缩成视频码流，以降低视频的大小，从而方便网络传输和存储。常见的有：H.264、MPEG-4、MPEG-2等。</li>
+  <li>音频编码：视频编码是为了将音频原始数据转换为音频码流，以便在网络传输。常见的有：AAC、MP3、WMA、AC-3等。</li>
+</ul>
+
+<h3 id="311-视频编码的原理">3.1.1 视频编码的原理</h3>
+<p>为什么巨大的原始视频可以编码成很小的视频呢？这其中的技术是什么呢？核心思想就是去除冗余信息：</p>
+<ul>
+  <li>空间冗余：图像相邻像素之间有较强的相关性。比如一张纯色图像，所有像素的编码都是一致的。</li>
+  <li>时间冗余：视频序列的相邻图像之间内容相似。比如一段视频里有十几秒的画面是几乎不动的；或者一段视频里，只有人物（部分像素）在动，背景（其他像素）是几乎不动的。</li>
+  <li>编码冗余：不同像素值出现的概率不同。</li>
+  <li>视觉冗余：人的视觉系统对某些细节不敏感。</li>
+</ul>
+
+<p>其中，消除空间冗余、时间冗余和编码冗余并不会导致信息损失，属于无损压缩。而消除视觉冗余是以一定的客观失真换取数据压缩，属于有损压缩。
+针对这些不同类型的冗余信息，采用了多种技术来提高视频的压缩比率。其中常见的有预测编码（去除空间和时间冗余）、变换编码（去除空间冗余和视觉冗余）和熵编码（去除编码冗余）。</p>
+
+<h3 id="312-预测编码">3.1.2 预测编码</h3>
+<p>在讲述预测编码前，我们先理解帧的概念。上面有提到，视频的帧率就是每秒的画面数，即帧数。
+<strong>帧</strong> 可以分为3种：</p>
+<ul>
+  <li><strong>I帧</strong> ：独立帧，是最完整的画面（占用的空间最大），无需参考其它图像便可独立进行解码。视频序列中的第一个帧，始终都是I帧。</li>
+  <li><strong>P帧</strong> ：“帧间预测编码帧”，需要参考前面的I帧或P帧的不同部分，才能进行编码。P帧对前面的P和I参考帧有依赖性，压缩率比较高，占用的空间较小。
+ <img src="/img/2021/03/frame-p.png" alt="P帧" /></li>
+  <li><strong>B帧</strong> ：“双向预测编码帧”，以前帧后帧作为参考帧。不仅参考前面，还参考后面的帧，所以，它的压缩率最高，可以达到200:1。不过，因为依赖后面的帧，所以不适合实时传输（例如视频会议）。
+ <img src="/img/2021/03/frame-b.png" alt="B帧" /></li>
+</ul>
+
+<p>视频处理中的预测编码主要分为两大类：<strong>帧内编码</strong> 和 <strong>帧间编码</strong> 。通常在视频码流中，I帧全部使用帧内编码，P帧/B帧中的数据可能使用帧内或者帧间编码。</p>
+<ul>
+  <li><strong>帧内编码</strong> ：只利用本帧图像内的空间相关性，由当前帧中已编码的部分来推测当前待编码的这一部分数据是什么，预测值与实际值位于同一帧内，去除空间冗余信息。特点是：压缩率相对较低；可以独立解码，不依赖其他帧的数据。
+ <img src="/img/2021/03/frame-inter-coding.png" alt="帧内编码" /></li>
+  <li><strong>帧间编码</strong> ：同时利用空间和时间上的相关性，由这一帧的前（或后）一帧（或几帧）来推测当前待压缩的这一部分数据是什么，利用运动估计（Motion Estimation）和运动补偿（Motion Compensation），去掉时间冗余信息。特点是：压缩率高于帧内预测；不能独立解码，必须在获取参考帧数据之后才能重建当前帧。
+ 下图是用<a href="https://ffmpeg.org/download.html">ffmpeg</a>生成带有移动矢量的视频，然后把每一帧都输出成图片。后图（P 帧）根据与前图（参考帧，I 或 P 帧）参考帧的向量差进行编码。
+ <img src="/img/2021/03/frame-between-coding.png" alt="帧间编码" /></li>
+</ul>
+
+<h3 id="313-变换编码">3.1.3 变换编码</h3>
+<p>目前主流的视频编码算法均属于有损编码，通过对视频造成有限而可以容忍的损失，获取相对更高的编码效率。
+首先需要将图像信息从空间域通过变换编码 <strong>变换</strong> 至频域，并计算其变换系数供后续的编码。以离散余弦变换(DCT)为例，首先需要将图像分成互不重叠的图像块。假设一帧图像的大小为1280 x 720，首先将其以网格状的形式分成160 x 90个尺寸为8 x 8的彼此没有重叠的图像块，然后对每个图像块进行DCT变换，从空间域变换为频率域，得出像素的分量。
+下图为某个图像经过DCT变换后的系数，数值大的表示高频，数值小的表示低频。数值相差不大的表示像素间的相关性高。人的眼睛对图像的低频特性比如物体的总体亮度之类的信息很敏感，而对图像中的高频细节信息不敏感。
+ <img src="/img/2021/03/dct-coding.jpg" alt="图像经过DCT变换后的系数" />
+然后就进行 <strong>量化</strong>，通过对低频区的系数进行细量化， 对高频区的系数进行粗量化，去除了人眼不敏感的高频信息，即去除视觉冗余，从而降低信息传送量。下图为量化结果，此时只需将这些非0值进行压缩编码即可。
+ <img src="/img/2021/03/dct-quantify.jpg" alt="量化后的DCT系数" /></p>
+
+<h3 id="315-熵编码">3.1.5 熵编码</h3>
+<p>熵编码具有消除数据之间统计冗余的功能，在编码端作为最后一道工序，将语法元素写入输出码流。
+熵编码可分为变长编码和算术编码，其中最常用的是变长编码（最佳编码）。<strong>变长编码</strong>，就是对出现概率大的符号分配短字长的二进制码，对于出现概率小的符号分配长字长的二进制码，得到符号平均码长最短的码流。即对出现概率大的像素颜色编码分配短编码，从而消除编码冗余。</p>
+
+<h3 id="311-视频编码的国际标准">3.1.1 视频编码的国际标准</h3>
+<p>编码器经历了数十年的发展，已经从开始的只支持帧内编码演进到现如今的 H.265 和 VP9 为代表的新一代编码器。</p>
+<ul>
+  <li><strong>H.26X</strong> ：ITU提出了H.261、H.262、H.263、H.264、H.265（最新视频编码系统的标配），这些统称为H.26X系列，主要应用于实时视频通信领域，如会议电视、可视电话等；</li>
+  <li><strong>MPEG</strong> ：ISO/IEC提出了MPEG1、MPEG2、MPEG4、MPEG7、MPEG21，统称为MPEG系列。</li>
+  <li><strong>VPX</strong> ：VP8、VP9。最早由 On2 Technologies 开发，随后由 Google 发布。</li>
+</ul>
+
+<h2 id="32-封装">3.2 封装</h2>
+<p>封装，就是将已经编码压缩好的视频轨和音频轨，和一些metadata标签信息，一起打包成可供播放的资源文件，比如mp4等。</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>视频文件格式</th>
+      <th>视频封装格式</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>.avi</td>
+      <td>AVI（Audio Video Interleaved）</td>
+    </tr>
+    <tr>
+      <td>.wmv, .asf</td>
+      <td>WMV（Windows Media Video）</td>
+    </tr>
+    <tr>
+      <td>.mpg, .mpeg, .vob, .dat, .3gp, .mp4</td>
+      <td>MPEG（Moving Picture Experts Group）</td>
+    </tr>
+    <tr>
+      <td>.mkv</td>
+      <td>Matroska</td>
+    </tr>
+    <tr>
+      <td>.rm, .rmvb</td>
+      <td>Real Video</td>
+    </tr>
+    <tr>
+      <td>.mov</td>
+      <td>QuickTime File Format</td>
+    </tr>
+    <tr>
+      <td>.flv</td>
+      <td>Flash Video</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>可以用使用<a href="https://ffmpeg.org/download.html">ffmpeg</a>命令，<code class="language-plaintext highlighter-rouge">ffmpeg -i xxx.mp4</code>查看视频的metadata标签信息。
+<img src="/img/2021/03/metadata.png" alt="mp4文件信息" /></p>
+
+<h1 id="参考">参考</h1>
+<ul>
+  <li><a href="https://zh.wikipedia.org/wiki/%E4%B8%89%E5%8E%9F%E8%89%B2%E5%85%89%E6%A8%A1%E5%BC%8F#%E8%AE%A1%E7%AE%97%E6%9C%BA%E6%98%BE%E7%A4%BA%E6%A8%A1%E5%BC%8F">维基百科-三原色光模式</a></li>
+  <li><a href="https://zh.wikipedia.org/wiki/YUV">维基百科-YUV</a></li>
+  <li><a href="https://blog.qiniu.com/archives/6713">《视频直播技术详解》系列之二：采集</a></li>
+  <li><a href="https://blog.qiniu.com/archives/6795">《视频直播技术详解》系列之三：处理</a></li>
+  <li><a href="https://blog.qiniu.com/archives/6816">《视频直播技术详解》之（四）：编码和封装</a></li>
+  <li><a href="https://zhuanlan.zhihu.com/p/67305755">视频压缩与编解码的基本原理</a></li>
+  <li><a href="https://juejin.cn/post/6844904071053180935">前端如何实现整套视频直播技术流程</a></li>
+</ul>]]></content><author><name></name></author><category term="live" /><category term="视频" /><summary type="html"><![CDATA[前言 笔者打算从零开始学习视频直播的知识，借此记录下学习路线。 首先，一个完整的直播流程主要包括： 数据的采集和编码（在采集端采集、滤镜等处理、编码） 推流、拉流和服务端处理（推流、拉流用到的流媒体传输协议，在服务器端进行转码、安全检测、CDN分发） 播放端播放（拉流后播放端解码和渲染） 这篇文章主要记录在推流端视频的采集、滤镜等处理、编码相关的知识。 同系列文章： 视频直播知识之一：数据的采集和编码 视频直播知识之二：推流、拉流和服务端处理 视频直播知识之三：播放端播放 视频直播知识之四：直播DEMO——RTMP推流和HTTP-FLV拉流 1 数据采集 采集，是视频直播开始的第一个环节，用户可以通过不同的终端采集视频。 视频的采集过程主要由摄像头等设备拍摄成YUV或其他编码的原始数据。原始视频的格式常见的有YUV（YUV420，YUV422，YUV444等）。 音频的采集过程主要通过麦克风等设备将环境中的模拟信号采集成PCM或其他编码的原始数据。 1.1 原始视频数据编码 首先了解下描述视频的几个参数： 帧率，指视频每秒钟包括的画面数量（FPS，Frame per second），即帧数。帧率越高，视频就越逼真、越流畅。 分辨率，用于度量图像内数据量多少的一个参数，和视频清晰度息息相关。 1.1.1 RGB RGB图像中，每个像素点都有 红（R）、绿（G）、蓝（B） 三个原色 RGB24 ：每像素24位（bits per pixel，bpp）编码的RGB值：使用三个8位无符号整数（0到255）表示红色、绿色和蓝色的强度。一个像素点就是24bit，即3个字节（3B），一张1920 * 1080的图片就是1920 * 1080 * 3 / 1024 / 1024 = 2.63MB。 RGB32 ：就是带alpha通道的RGB24，余下的8比特用来表示像素的透明度（Alpha）。 以一个分辨率1920×1280，帧率30的视频为例，以RGB编码，一秒的视频大小是1920×1280x24x30=1769472000bit，约等于211MB，如果是90分钟的视频就是约1112GB。这太大了，因此，我们需要另一种更节省带宽的编码格式。 1.1.2 YUV YUV颜色编码采用的是 明亮度（Y） 和 色度（UV） 来指定像素的颜色，是利用人眼对亮度敏感而对色度相对不敏感的特点，通过缩减色度采样以减少数据量，并且图像质量不会明显下降的色彩模式。 Y 表示明亮度（Luminance 或 Luma），也就是灰阶值。黑白视频的像素就只有Y。 U 和 V 表示的则是色度（Chrominance 或Chroma），作用是描述影像色调和饱和度。UV表示的色域不能代表RGB色域中所有可用的颜色。如下图，里面的正方形是Y=0.5时，UV表示的色域。 YUV将亮度（Y）信息和色度（UV）信息分离，并对色度（UV）信息采用更“狠”一点的压缩方案。比起RGB，大多数YUV格式平均使用的每像素位数都少于24位，从而占用更少的带宽。 YUV444：完全取样。 YUV422：水平2:1取样，垂直完全采样。 YUV420：水平2:1取样，垂直2:1采样。是比较常见的格式，比RGB24小了二分之一。 1.1.3 RGB与YUV的相互转换 对于图像显示器来说，它是通过 RGB 模型来显示图像的，而在传输图像数据时又是使用 YUV 模型，这是因为 YUV模型可以节省带宽。因此就需要采集图像时将 RGB 模型转换到 YUV 模型，显示时再将YUV 模型转换为RGB 模型. RGB转YUV Y = 0.299 * R + 0.587 * G + 0.114 * B U = -0.147 * R - 0.289 * G + 0.436 * B V = 0.615 * R - 0.515 * G - 0.100 * B YUV 转RGB R = Y + 1.14 * V G = Y - 0.39 * U - 0.58 * V B = Y + 2.03 * U 1.2 原始音频数据编码 描述PCM数据的几个参数： 采样频率：8kHz(电话)、44.1kHz(CD)、48kHz(DVD)。采样频率越高，数据量就越大，同时音频质量也就越高。 位宽：常用的位宽是 8bit 或者 16bit。位宽表示每一个采样点的大小，位数越多，数据量就越大，同时音频质量也就越高。 声道数：常见的有1（单声道）和2（双声道）。音频的采集和播放是可以叠加的，声道表示声音录制时的音源数量或回放时相应的扬声器数量。 音频帧：一般约定俗成取 2.5ms~60ms 为单位的数据量为一帧音频。这个时间被称之为“采样时间”。 2 处理 2.1 视频处理 视频处理包含美颜、水印、以及各种自定义滤镜等处理。 磨皮的技术术语是“去噪”，也即对图像中的噪点进行去除或者模糊化处理，常见的去噪算法有均值模糊、高斯模糊和中值滤波等。 水印可用于简单是版权保护，或者进行广告设置。 滤镜：把静态图像或者视频的每一帧进行图片处理，通过像素点坐标和RGB颜色值变化实现。 ios可依靠开源库GPUImage实现，android也有对应的android-gpuimage。 GPUImage: 基于OpenGL图像和视频处理的跨平台框架。GPUImage提供了各种各样的滤镜，还可以实现磨皮、水印等功能。 OpenGL：OpenGL（Open Graphics Library）是个定义了一个跨编程语言、跨平台的编程接口的规格，它用于三维图象（二维的亦可）。OpenGL是个专业的图形程序接口，是一个功能强大，调用方便的底层图形库。 OpenGL ES: OpenGL ES (OpenGL for Embedded Systems) 是 OpenGL三维图形 API 的子集，针对手机、PDA和游戏主机等嵌入式设备而设计。 2.2 音频处理 音频处理包含混音、降噪和声音特效等处理。 3 编码与封装 即使是YUV420格式的原始视频，数据存储空间还是很大的。这些数据需要经过压缩编码，然后封装成用户可以直接播放的文件，比如mp4、mkv等等。 3.1 编码 视频编码：视频编码是为了将视频像素数据压缩成视频码流，以降低视频的大小，从而方便网络传输和存储。常见的有：H.264、MPEG-4、MPEG-2等。 音频编码：视频编码是为了将音频原始数据转换为音频码流，以便在网络传输。常见的有：AAC、MP3、WMA、AC-3等。 3.1.1 视频编码的原理 为什么巨大的原始视频可以编码成很小的视频呢？这其中的技术是什么呢？核心思想就是去除冗余信息： 空间冗余：图像相邻像素之间有较强的相关性。比如一张纯色图像，所有像素的编码都是一致的。 时间冗余：视频序列的相邻图像之间内容相似。比如一段视频里有十几秒的画面是几乎不动的；或者一段视频里，只有人物（部分像素）在动，背景（其他像素）是几乎不动的。 编码冗余：不同像素值出现的概率不同。 视觉冗余：人的视觉系统对某些细节不敏感。 其中，消除空间冗余、时间冗余和编码冗余并不会导致信息损失，属于无损压缩。而消除视觉冗余是以一定的客观失真换取数据压缩，属于有损压缩。 针对这些不同类型的冗余信息，采用了多种技术来提高视频的压缩比率。其中常见的有预测编码（去除空间和时间冗余）、变换编码（去除空间冗余和视觉冗余）和熵编码（去除编码冗余）。 3.1.2 预测编码 在讲述预测编码前，我们先理解帧的概念。上面有提到，视频的帧率就是每秒的画面数，即帧数。 帧 可以分为3种： I帧 ：独立帧，是最完整的画面（占用的空间最大），无需参考其它图像便可独立进行解码。视频序列中的第一个帧，始终都是I帧。 P帧 ：“帧间预测编码帧”，需要参考前面的I帧或P帧的不同部分，才能进行编码。P帧对前面的P和I参考帧有依赖性，压缩率比较高，占用的空间较小。 B帧 ：“双向预测编码帧”，以前帧后帧作为参考帧。不仅参考前面，还参考后面的帧，所以，它的压缩率最高，可以达到200:1。不过，因为依赖后面的帧，所以不适合实时传输（例如视频会议）。 视频处理中的预测编码主要分为两大类：帧内编码 和 帧间编码 。通常在视频码流中，I帧全部使用帧内编码，P帧/B帧中的数据可能使用帧内或者帧间编码。 帧内编码 ：只利用本帧图像内的空间相关性，由当前帧中已编码的部分来推测当前待编码的这一部分数据是什么，预测值与实际值位于同一帧内，去除空间冗余信息。特点是：压缩率相对较低；可以独立解码，不依赖其他帧的数据。 帧间编码 ：同时利用空间和时间上的相关性，由这一帧的前（或后）一帧（或几帧）来推测当前待压缩的这一部分数据是什么，利用运动估计（Motion Estimation）和运动补偿（Motion Compensation），去掉时间冗余信息。特点是：压缩率高于帧内预测；不能独立解码，必须在获取参考帧数据之后才能重建当前帧。 下图是用ffmpeg生成带有移动矢量的视频，然后把每一帧都输出成图片。后图（P 帧）根据与前图（参考帧，I 或 P 帧）参考帧的向量差进行编码。 3.1.3 变换编码 目前主流的视频编码算法均属于有损编码，通过对视频造成有限而可以容忍的损失，获取相对更高的编码效率。 首先需要将图像信息从空间域通过变换编码 变换 至频域，并计算其变换系数供后续的编码。以离散余弦变换(DCT)为例，首先需要将图像分成互不重叠的图像块。假设一帧图像的大小为1280 x 720，首先将其以网格状的形式分成160 x 90个尺寸为8 x 8的彼此没有重叠的图像块，然后对每个图像块进行DCT变换，从空间域变换为频率域，得出像素的分量。 下图为某个图像经过DCT变换后的系数，数值大的表示高频，数值小的表示低频。数值相差不大的表示像素间的相关性高。人的眼睛对图像的低频特性比如物体的总体亮度之类的信息很敏感，而对图像中的高频细节信息不敏感。 然后就进行 量化，通过对低频区的系数进行细量化， 对高频区的系数进行粗量化，去除了人眼不敏感的高频信息，即去除视觉冗余，从而降低信息传送量。下图为量化结果，此时只需将这些非0值进行压缩编码即可。 3.1.5 熵编码 熵编码具有消除数据之间统计冗余的功能，在编码端作为最后一道工序，将语法元素写入输出码流。 熵编码可分为变长编码和算术编码，其中最常用的是变长编码（最佳编码）。变长编码，就是对出现概率大的符号分配短字长的二进制码，对于出现概率小的符号分配长字长的二进制码，得到符号平均码长最短的码流。即对出现概率大的像素颜色编码分配短编码，从而消除编码冗余。 3.1.1 视频编码的国际标准 编码器经历了数十年的发展，已经从开始的只支持帧内编码演进到现如今的 H.265 和 VP9 为代表的新一代编码器。 H.26X ：ITU提出了H.261、H.262、H.263、H.264、H.265（最新视频编码系统的标配），这些统称为H.26X系列，主要应用于实时视频通信领域，如会议电视、可视电话等； MPEG ：ISO/IEC提出了MPEG1、MPEG2、MPEG4、MPEG7、MPEG21，统称为MPEG系列。 VPX ：VP8、VP9。最早由 On2 Technologies 开发，随后由 Google 发布。 3.2 封装 封装，就是将已经编码压缩好的视频轨和音频轨，和一些metadata标签信息，一起打包成可供播放的资源文件，比如mp4等。 视频文件格式 视频封装格式 .avi AVI（Audio Video Interleaved） .wmv, .asf WMV（Windows Media Video） .mpg, .mpeg, .vob, .dat, .3gp, .mp4 MPEG（Moving Picture Experts Group） .mkv Matroska .rm, .rmvb Real Video .mov QuickTime File Format .flv Flash Video 可以用使用ffmpeg命令，ffmpeg -i xxx.mp4查看视频的metadata标签信息。 参考 维基百科-三原色光模式 维基百科-YUV 《视频直播技术详解》系列之二：采集 《视频直播技术详解》系列之三：处理 《视频直播技术详解》之（四）：编码和封装 视频压缩与编解码的基本原理 前端如何实现整套视频直播技术流程]]></summary></entry></feed>

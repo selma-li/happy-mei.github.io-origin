@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>前端构建工具简史 | Happy Mei</title>
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="前端构建工具简史" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="本文旨在解答：前端项目为什么需要构建打包？构建工具为什么需要更新迭代，又是如何演变成现在这样的？ 无模块化时代 在浏览器支持 ES 模块之前，JavaScript 并没有提供原生机制让开发者以模块化的方式进行开发。" />
+<meta property="og:description" content="本文旨在解答：前端项目为什么需要构建打包？构建工具为什么需要更新迭代，又是如何演变成现在这样的？ 无模块化时代 在浏览器支持 ES 模块之前，JavaScript 并没有提供原生机制让开发者以模块化的方式进行开发。" />
+<link rel="canonical" href="http://localhost:4000/build-tool/2023/08/31/build-tool-history.html" />
+<meta property="og:url" content="http://localhost:4000/build-tool/2023/08/31/build-tool-history.html" />
+<meta property="og:site_name" content="Happy Mei" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2023-08-31T04:57:44+12:00" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="前端构建工具简史" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2023-08-31T04:57:44+12:00","datePublished":"2023-08-31T04:57:44+12:00","description":"本文旨在解答：前端项目为什么需要构建打包？构建工具为什么需要更新迭代，又是如何演变成现在这样的？ 无模块化时代 在浏览器支持 ES 模块之前，JavaScript 并没有提供原生机制让开发者以模块化的方式进行开发。","headline":"前端构建工具简史","mainEntityOfPage":{"@type":"WebPage","@id":"http://localhost:4000/build-tool/2023/08/31/build-tool-history.html"},"url":"http://localhost:4000/build-tool/2023/08/31/build-tool-history.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/assets/main.css"><link type="application/atom+xml" rel="alternate" href="http://localhost:4000/feed.xml" title="Happy Mei" /></head>
+<body><header class="site-header" role="banner">
+
+  <div class="wrapper"><a class="site-title" rel="author" href="/">Happy Mei</a><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="/about/">About</a></div>
+      </nav></div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">前端构建工具简史</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2023-08-31T04:57:44+12:00" itemprop="datePublished">Aug 31, 2023
+      </time></p>
+  </header>
+
+  <div class="post-content e-content" itemprop="articleBody">
+    <p>本文旨在解答：前端项目为什么需要构建打包？构建工具为什么需要更新迭代，又是如何演变成现在这样的？
+<img src="/img/2023/08/module-history.png" alt="构建工具发展简史" />
+<!--more--></p>
+<h1 id="无模块化时代">无模块化时代</h1>
+<p>在浏览器支持 ES 模块之前，JavaScript 并没有提供原生机制让开发者以模块化的方式进行开发。</p>
+
+<p>在无模块化时代，大量的全局变量充斥在我们的项目之中，代码引用时需要依赖特定顺序，这些都使得代码的维护变得更加复杂。</p>
+<div class="language-html highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nt">&lt;html&gt;</span>
+  <span class="nt">&lt;head&gt;</span>
+    <span class="nt">&lt;title&gt;</span>JQuery<span class="nt">&lt;/title&gt;</span>
+  <span class="nt">&lt;/head&gt;</span>
+  <span class="nt">&lt;body&gt;</span>
+    <span class="nt">&lt;div</span> <span class="na">id=</span><span class="s">"root"</span><span class="nt">/&gt;</span>
+    <span class="nt">&lt;script </span><span class="na">src=</span><span class="s">"https://code.jquery.com/jquery-3.6.0.min.js"</span><span class="nt">&gt;&lt;/script&gt;</span>
+    <span class="nt">&lt;script </span><span class="na">type=</span><span class="s">"text/javascript"</span><span class="nt">&gt;</span>
+      <span class="nf">$</span><span class="p">(</span><span class="nb">document</span><span class="p">).</span><span class="nf">ready</span><span class="p">(</span><span class="kd">function</span><span class="p">(){</span>
+        <span class="nf">$</span><span class="p">(</span><span class="dl">'</span><span class="s1">#root</span><span class="dl">'</span><span class="p">)[</span><span class="mi">0</span><span class="p">].</span><span class="nx">innerText</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">Hello World</span><span class="dl">'</span>
+      <span class="p">})</span>
+    <span class="nt">&lt;/script&gt;</span>
+  <span class="nt">&lt;/body&gt;</span>
+<span class="nt">&lt;/html&gt;</span>
+</code></pre></div></div>
+<h1 id="amdcmd异步加载模块">AMD/CMD——异步加载模块</h1>
+<p>为了解决浏览器端 JS 模块化的问题，出现了通过引入相关工具库的方式来解决这一问题。出现了两种应用比较广的规范及其相关库：AMD(RequireJs) 和 CMD(Sea.js)。</p>
+
+<p>AMD 推崇依赖前置、提前执行，CMD 推崇依赖就近、延迟执行，都采用异步的方法加载模块。从此不需要手动维护代码引用顺序，也解决了全局变量污染问题。</p>
+
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">// AMD</span>
+<span class="c1">// 加载完jquery后，将执行结果 $ 作为参数传入了回调函数</span>
+<span class="nf">define</span><span class="p">([</span><span class="dl">"</span><span class="s2">jquery</span><span class="dl">"</span><span class="p">],</span> <span class="nf">function </span><span class="p">(</span><span class="nx">$</span><span class="p">)</span> <span class="p">{</span>
+  <span class="nf">$</span><span class="p">(</span><span class="nb">document</span><span class="p">).</span><span class="nf">ready</span><span class="p">(</span><span class="kd">function</span><span class="p">(){</span>
+    <span class="nf">$</span><span class="p">(</span><span class="dl">'</span><span class="s1">#root</span><span class="dl">'</span><span class="p">)[</span><span class="mi">0</span><span class="p">].</span><span class="nx">innerText</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">Hello World</span><span class="dl">'</span><span class="p">;</span>
+  <span class="p">})</span>
+  <span class="k">return</span> <span class="nx">$</span>
+<span class="p">})</span>
+
+<span class="c1">// CMD</span>
+<span class="c1">// 预加载jquery</span>
+<span class="nf">define</span><span class="p">(</span><span class="kd">function</span><span class="p">(</span><span class="nx">require</span><span class="p">,</span> <span class="nx">exports</span><span class="p">,</span> <span class="nx">module</span><span class="p">)</span> <span class="p">{</span>
+  <span class="c1">// 执行jquery模块，并得到结果赋值给 $</span>
+  <span class="kd">var</span> <span class="nx">$</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">jquery</span><span class="dl">'</span><span class="p">);</span>
+  <span class="c1">// 调用jquery.js模块提供的方法</span>
+  <span class="nf">$</span><span class="p">(</span><span class="dl">'</span><span class="s1">#header</span><span class="dl">'</span><span class="p">).</span><span class="nf">hide</span><span class="p">();</span>
+<span class="p">});</span>
+</code></pre></div></div>
+
+<h1 id="前端工程化时代">前端工程化时代</h1>
+<p>2009年，Node.js出现，JS终于挣脱了浏览器的束缚，开始拥有了文件操作的能力。</p>
+
+<p>Nodejs 不仅在服务器领域占据一席之地，也将前端工程化带进了正轨。此时出现了Grunt、Gulp等第一批基于Node.js的自动化构建工具，能够帮忙我们处理代码压缩、编译、单元测试等工作。
+Node.js遵循的CommonJS模块化规范也成为了主流。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">// utils.js</span>
+<span class="kd">var</span> <span class="nx">utils</span> <span class="o">=</span> <span class="p">{</span>
+  <span class="nf">request</span><span class="p">()</span> <span class="p">{</span>
+    <span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="nb">window</span><span class="p">.</span><span class="nx">utils</span><span class="p">);</span>
+  <span class="p">}</span>
+<span class="p">};</span>
+<span class="nx">module</span><span class="p">.</span><span class="nx">exports</span> <span class="o">=</span> <span class="nx">utils</span><span class="p">;</span>
+
+<span class="c1">// main.js中引入</span>
+<span class="kd">var</span> <span class="nx">utils</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">./utils</span><span class="dl">'</span><span class="p">);</span>
+<span class="nx">utils</span><span class="p">.</span><span class="nf">request</span><span class="p">();</span>
+</code></pre></div></div>
+
+<p>CommonJS 是服务器端模块规范， 加载模块是同步的。<code class="language-plaintext highlighter-rouge">browserify</code>致力于打包产出在浏览器端可以运行的 CommonJS 规范的 JS 代码。</p>
+
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">// gulpfile.js</span>
+<span class="kd">var</span> <span class="nx">browserify</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">browserify</span><span class="dl">'</span><span class="p">);</span>
+<span class="kd">var</span> <span class="nx">gulp</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">gulp</span><span class="dl">'</span><span class="p">);</span>
+<span class="c1">// vinyl-source-stream可以作为两者粘合剂</span>
+<span class="c1">// 使用它将browserify生成的文件转换成gulp支持的stream</span>
+<span class="kd">var</span> <span class="nx">source</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">vinyl-source-stream</span><span class="dl">'</span><span class="p">);</span>
+ 
+<span class="nx">gulp</span><span class="p">.</span><span class="nf">task</span><span class="p">(</span><span class="dl">'</span><span class="s1">browserify</span><span class="dl">'</span><span class="p">,</span> <span class="kd">function</span><span class="p">()</span> <span class="p">{</span>
+  <span class="k">return</span> <span class="nf">browserify</span><span class="p">(</span><span class="dl">'</span><span class="s1">./src/javascript/app.js</span><span class="dl">'</span><span class="p">)</span>
+    <span class="p">.</span><span class="nf">bundle</span><span class="p">()</span>
+    <span class="c1">// Pass desired output filename to vinyl-source-stream</span>
+    <span class="p">.</span><span class="nf">pipe</span><span class="p">(</span><span class="nf">source</span><span class="p">(</span><span class="dl">'</span><span class="s1">bundle.js</span><span class="dl">'</span><span class="p">))</span>
+    <span class="c1">// Start piping stream to tasks!</span>
+    <span class="p">.</span><span class="nf">pipe</span><span class="p">(</span><span class="nx">gulp</span><span class="p">.</span><span class="nf">dest</span><span class="p">(</span><span class="dl">'</span><span class="s1">./build/</span><span class="dl">'</span><span class="p">));</span>
+<span class="p">});</span>
+</code></pre></div></div>
+
+<h1 id="esm规范出现webpack成为主流">ESM规范出现，webpack成为主流</h1>
+<p>在 2015 年，JavaScript 官方的模块化终于出现了，被称为ESM规范。使用相当简单，取代了 CommonJS 和 AMD 规范，成为浏览器和服务器通用的模块解决方案。但是官方只阐述如何实现该规范，浏览器少有支持。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">// config.js</span>
+<span class="k">export</span> <span class="kd">const</span> <span class="nx">hello</span> <span class="o">=</span> <span class="dl">'</span><span class="s1">hello world!</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">export</span> <span class="kd">const</span> <span class="nx">api</span> <span class="o">=</span> <span class="s2">`</span><span class="p">${</span><span class="nx">prefix</span><span class="p">}</span><span class="s2">/api`</span><span class="p">;</span>
+
+<span class="c1">// main.js中引用</span>
+<span class="k">import</span> <span class="p">{</span> <span class="nx">api</span><span class="p">,</span> <span class="nx">hello</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">./config.js</span><span class="dl">'</span><span class="p">;</span>
+</code></pre></div></div>
+
+<p>伴随着 MVC 框架以及 ESM 的出现与兴起，webpack2 顺势发布，宣布支持 AMD\CommonJS\ESM、css/less/sass/stylus、babel、TypeScript、JSX、Angular组件，Vue组件。从来没有一个如此大而全的工具支持如此多的功能，几乎能够解决目前所有构建相关的问题。</p>
+
+<p>rollup 基于 esm，实现了强大的 Tree-Shaking 功能，使得构建产物足够的简洁、体积足够的小，被许多开源库开发者青睐。
+Webpack后来也支持Tree-shaking，在中大型项目中使用得非常广泛。。</p>
+
+<h1 id="esm-规范原生支持esbuild和vite">ESM 规范原生支持，esbuild和vite</h1>
+<p>esbuild 支持 ES6/CommonJS 规范、Tree Shaking、TypeScript、JSX 等功能特性。
+<img src="/img/2023/08/esbuild.png" alt="esbuild" /></p>
+
+<p>可以看到，对比webpack，可以看到性能足有百倍的提升。为什么这么快呢？</p>
+<ul>
+  <li>语言优势。esBuild 是选择 Go 语言编写的，而在 esBuild 之前，前端构建工具都是基于 Node，使用 JS 进行编写。JavaScript 是一门解释性脚本语言，即使 V8 引擎做了大量优化（JWT 及时编译），本质上还是无法打破性能的瓶颈。而 Go 是一种编译型语言，在编译阶段就已经将源码转译为机器码，启动时只需要直接执行这些机器码即可。</li>
+  <li>Go 天生具有多线程运行能力，而 JavaScript 本质上是一门单线程语言。esBuild 经过精心的设计，将代码 parse、代码生成等过程实现完全并行处理。</li>
+  <li>esBuild 只提供现代 Web 应用最小的功能集合。</li>
+</ul>
+
+<p>Vite是下一代前端开发与构建工具。在开发环境和生产环境分别做了不同的处理，在开发环境中底层基于 esBuild 进行提速，在生产环境中使用 rollup 进行打包。
+为什么在生产环境中构建使用 rollup？</p>
+
+<ul>
+  <li>由于浏览器的兼容性问题以及实际网络中使用 ESM 可能会造成 RTT 时间过长，所以仍然需要打包构建。
+<img src="/img/2023/08/caniuse.png" alt="caniuse" /></li>
+  <li>esbuild 虽然快，但是它还没有发布 1.0 稳定版本，另外 esbuild 对代码分割和 css 处理等支持较弱，所以生产环境仍然使用 rollup。</li>
+</ul>
+
+<h1 id="参考">参考</h1>
+<ul>
+  <li><a href="https://juejin.cn/post/7205766006253011004#heading-10">前端构建工具进化历程</a></li>
+</ul>
+
+  </div><a class="u-url" href="/build-tool/2023/08/31/build-tool-history.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Happy Mei</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Happy Mei</li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/happy-mei"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#github"></use></svg> <span class="username">happy-mei</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>A frontend developer&#39;s blog</p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

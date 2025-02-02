@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>ajax与跨域 | Happy Mei</title>
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="ajax与跨域" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="最近想整理一下ajax与跨域方面的知识。 首先，我来复习一下ajax的写法，大神们自行绕过。 ajax" />
+<meta property="og:description" content="最近想整理一下ajax与跨域方面的知识。 首先，我来复习一下ajax的写法，大神们自行绕过。 ajax" />
+<link rel="canonical" href="http://localhost:4000/javascript/2016/09/20/ajax.html" />
+<meta property="og:url" content="http://localhost:4000/javascript/2016/09/20/ajax.html" />
+<meta property="og:site_name" content="Happy Mei" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2016-09-20T20:00:02+12:00" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="ajax与跨域" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2016-09-20T20:00:02+12:00","datePublished":"2016-09-20T20:00:02+12:00","description":"最近想整理一下ajax与跨域方面的知识。 首先，我来复习一下ajax的写法，大神们自行绕过。 ajax","headline":"ajax与跨域","mainEntityOfPage":{"@type":"WebPage","@id":"http://localhost:4000/javascript/2016/09/20/ajax.html"},"url":"http://localhost:4000/javascript/2016/09/20/ajax.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/assets/main.css"><link type="application/atom+xml" rel="alternate" href="http://localhost:4000/feed.xml" title="Happy Mei" /></head>
+<body><header class="site-header" role="banner">
+
+  <div class="wrapper"><a class="site-title" rel="author" href="/">Happy Mei</a><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="/about/">About</a></div>
+      </nav></div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">ajax与跨域</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2016-09-20T20:00:02+12:00" itemprop="datePublished">Sep 20, 2016
+      </time></p>
+  </header>
+
+  <div class="post-content e-content" itemprop="articleBody">
+    <p>最近想整理一下ajax与跨域方面的知识。
+首先，我来复习一下ajax的写法，大神们自行绕过。
+<!-- more --></p>
+<h2 id="ajax">ajax</h2>
+
+<p>AJAX = Asynchronous JavaScript and XML（异步的 JavaScript 和 XML）。它是在不重新加载整个页面的情况下，与服务器交换数据并更新部分网页的艺术。</p>
+
+<h3 id="基本写法">基本写法</h3>
+
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">var</span> <span class="nx">xhr</span> <span class="o">=</span> <span class="nf">createXHR</span><span class="p">();</span>
+<span class="nx">xhr</span><span class="p">.</span><span class="nx">onreadystatechange</span> <span class="o">=</span> <span class="kd">function</span><span class="p">(){</span>
+	<span class="k">if </span><span class="p">(</span><span class="nx">xhr</span><span class="p">.</span><span class="nx">readyState</span> <span class="o">==</span> <span class="mi">4</span><span class="p">)</span> <span class="p">{</span>
+		<span class="k">if</span><span class="p">((</span><span class="nx">xhr</span><span class="p">.</span><span class="nx">status</span> <span class="o">&gt;=</span> <span class="mi">200</span> <span class="o">&amp;&amp;</span> <span class="nx">xhr</span><span class="p">.</span><span class="nx">status</span> <span class="o">&lt;</span> <span class="mi">300</span><span class="p">)</span> <span class="o">||</span> <span class="nx">xhr</span><span class="p">.</span><span class="nx">status</span> <span class="o">==</span> <span class="mi">304</span><span class="p">)</span> <span class="p">{</span>
+			<span class="nf">alert</span><span class="p">(</span><span class="nx">xhr</span><span class="p">.</span><span class="nx">responseText</span><span class="p">);</span>
+		<span class="p">}</span> <span class="k">else</span> <span class="p">{</span>
+			<span class="nf">alert</span><span class="p">(</span><span class="dl">"</span><span class="s2">request was unsuccesful: </span><span class="dl">"</span> <span class="o">+</span> <span class="nx">xhr</span><span class="p">.</span><span class="nx">status</span><span class="p">);</span>
+		<span class="p">}</span>
+	<span class="p">}</span>
+<span class="p">};</span>
+<span class="nx">xhr</span><span class="p">.</span><span class="nf">open</span><span class="p">(</span><span class="dl">"</span><span class="s2">post</span><span class="dl">"</span><span class="p">,</span> <span class="dl">"</span><span class="s2">postexample.php</span><span class="dl">"</span><span class="p">,</span> <span class="kc">true</span><span class="p">);</span>
+<span class="nx">xhr</span><span class="p">.</span><span class="nf">setRequestHeader</span><span class="p">(</span><span class="dl">"</span><span class="s2">Content-Type</span><span class="dl">"</span><span class="p">,</span> <span class="dl">"</span><span class="s2">application/x-www-form-urlencoded</span><span class="dl">"</span><span class="p">);</span>
+<span class="kd">var</span> <span class="nx">form</span> <span class="o">=</span> <span class="nb">document</span><span class="p">.</span><span class="nf">getElementById</span><span class="p">(</span><span class="dl">"</span><span class="s2">user-info</span><span class="dl">"</span><span class="p">);</span>
+<span class="nx">xhr</span><span class="p">.</span><span class="nf">send</span><span class="p">(</span><span class="nf">serialize</span><span class="p">(</span><span class="nx">form</span><span class="p">));</span>
+
+<span class="c1">// xhr.open("get", url);</span>
+<span class="c1">// xhr.send(null);</span>
+</code></pre></div></div>
+
+<h3 id="jquery-ajax-常用写法">jquery ajax 常用写法</h3>
+
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nx">$</span><span class="p">.</span><span class="nf">ajax</span><span class="p">({</span>
+	<span class="na">method</span><span class="p">:</span> <span class="dl">"</span><span class="s2">POST</span><span class="dl">"</span><span class="p">,</span>
+	<span class="na">url</span><span class="p">:</span> <span class="dl">"</span><span class="s2">example.php</span><span class="dl">"</span><span class="p">,</span>
+	<span class="c1">// method: "GET",</span>
+	<span class="c1">// url: "example.php?number=" + $("#keyword").val(),</span>
+	<span class="na">dataType</span><span class="p">:</span> <span class="dl">"</span><span class="s2">json</span><span class="dl">"</span><span class="p">,</span>
+	<span class="na">data</span><span class="p">:</span> <span class="p">{</span>
+		<span class="na">name</span><span class="p">:</span><span class="nf">$</span><span class="p">(</span><span class="dl">"</span><span class="s2">#name</span><span class="dl">"</span><span class="p">).</span><span class="nf">val</span><span class="p">(),</span>
+		<span class="na">number</span><span class="p">:</span><span class="nf">$</span><span class="p">(</span><span class="dl">"</span><span class="s2">#number</span><span class="dl">"</span><span class="p">).</span><span class="nf">val</span><span class="p">(),</span>
+		<span class="na">sex</span><span class="p">:</span><span class="nf">$</span><span class="p">(</span><span class="dl">"</span><span class="s2">#sex</span><span class="dl">"</span><span class="p">).</span><span class="nf">val</span><span class="p">(),</span>
+		<span class="na">job</span><span class="p">:</span><span class="nf">$</span><span class="p">(</span><span class="dl">"</span><span class="s2">#job</span><span class="dl">"</span><span class="p">).</span><span class="nf">val</span><span class="p">()</span>
+	<span class="p">}</span>
+<span class="p">}).</span><span class="nf">done</span><span class="p">(</span><span class="kd">function</span><span class="p">(</span><span class="nx">msg</span><span class="p">)</span> <span class="p">{</span>
+	<span class="nf">alert</span><span class="p">(</span><span class="dl">"</span><span class="s2">Data saved:</span><span class="dl">"</span> <span class="o">+</span> <span class="nx">msg</span><span class="p">);</span>
+<span class="p">}).</span><span class="nf">fail</span><span class="p">(</span><span class="kd">function</span><span class="p">(</span><span class="nx">jqXHR</span><span class="p">,</span> <span class="nx">textStatus</span><span class="p">)</span> <span class="p">{</span>
+	<span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="dl">"</span><span class="s2">Request failed: </span><span class="dl">"</span><span class="o">+</span> <span class="nx">textStatus</span><span class="p">);</span>
+<span class="p">})</span>
+</code></pre></div></div>
+
+<h3 id="promise对象实现ajax">Promise对象实现Ajax</h3>
+
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">var</span> <span class="nx">getJSON</span> <span class="o">=</span> <span class="kd">function</span><span class="p">(</span><span class="nx">url</span><span class="p">)</span> <span class="p">{</span>
+	<span class="kd">var</span> <span class="nx">promise</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">Promise</span><span class="p">(</span><span class="kd">function</span><span class="p">(</span><span class="nx">resolve</span><span class="p">,</span> <span class="nx">reject</span><span class="p">)</span> <span class="p">{</span>
+		<span class="kd">var</span> <span class="nx">xhr</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">XMLHttpRequest</span><span class="p">();</span>
+		<span class="nx">xhr</span><span class="p">.</span><span class="nf">open</span><span class="p">(</span><span class="dl">"</span><span class="s2">get</span><span class="dl">"</span><span class="p">,</span> <span class="nx">url</span><span class="p">);</span>
+		<span class="nx">xhr</span><span class="p">.</span><span class="nx">onreadystatechange</span> <span class="o">=</span> <span class="nx">handler</span><span class="p">;</span>
+		<span class="nx">xhr</span><span class="p">.</span><span class="nx">responseType</span> <span class="o">=</span> <span class="dl">"</span><span class="s2">json</span><span class="dl">"</span><span class="p">;</span>
+		<span class="nx">xhr</span><span class="p">.</span><span class="nf">setRequestHeader</span><span class="p">(</span><span class="dl">"</span><span class="s2">Accept</span><span class="dl">"</span><span class="p">,</span> <span class="dl">"</span><span class="s2">application/json</span><span class="dl">"</span><span class="p">);</span>
+		<span class="nx">xhr</span><span class="p">.</span><span class="nf">send</span><span class="p">();</span>
+
+		<span class="kd">function</span> <span class="nf">handler</span><span class="p">()</span> <span class="p">{</span>
+			<span class="k">if</span><span class="p">(</span><span class="nx">xhr</span><span class="p">.</span><span class="nx">onreadyState</span> <span class="o">!==</span> <span class="mi">4</span><span class="p">)</span> <span class="p">{</span>
+				<span class="k">return</span><span class="p">;</span>
+			<span class="p">}</span>
+			<span class="k">if</span><span class="p">(</span><span class="nx">xhr</span><span class="p">.</span><span class="nx">status</span> <span class="o">===</span> <span class="mi">200</span><span class="p">)</span> <span class="p">{</span>
+				<span class="nf">resolve</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">response</span><span class="p">);</span>
+			<span class="p">}</span> <span class="k">else</span> <span class="p">{</span>
+				<span class="nf">reject</span><span class="p">(</span><span class="k">new</span> <span class="nc">Error</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">statusText</span><span class="p">));</span>
+			<span class="p">}</span>
+		<span class="p">}</span>
+	<span class="p">});</span>
+
+	<span class="k">return</span> <span class="nx">promise</span><span class="p">;</span>
+<span class="p">};</span>
+
+<span class="nf">getJSON</span><span class="p">(</span><span class="dl">"</span><span class="s2">/example.json</span><span class="dl">"</span><span class="p">).</span><span class="nf">then</span><span class="p">(</span><span class="kd">function</span><span class="p">(</span><span class="nx">json</span><span class="p">)</span> <span class="p">{</span>
+	<span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="dl">'</span><span class="s1">Contenes: </span><span class="dl">'</span> <span class="o">+</span> <span class="nx">json</span><span class="p">);</span> <span class="c1">// success</span>
+<span class="p">}),</span> <span class="kd">function</span><span class="p">(</span><span class="nx">error</span><span class="p">)</span> <span class="p">{</span>
+	<span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="dl">"</span><span class="s2">出错了</span><span class="dl">"</span><span class="p">,</span> <span class="nx">error</span><span class="p">);</span> <span class="c1">// failure</span>
+<span class="p">}</span>
+</code></pre></div></div>
+
+<h2 id="跨域">跨域</h2>
+<h3 id="同源策略">同源策略</h3>
+<p>什么是跨域？什么是同源策略(same-origin policy)？
+浏览器的同源策略，限制了来自不同源的”document”或脚本，是浏览器为安全性考虑实施的安全策略。URL由协议、域名、端口和路径组成，如果两个URL的协议、域名和端口相同，则表示他们同源。如果协议、域名和端口其中有一个不同，就被当作是跨域。</p>
+
+<h3 id="同源策略的限制">同源策略的限制</h3>
+<ul>
+  <li>Cookie、LoalStorage无法读取</li>
+  <li>DOM无法获得</li>
+  <li>Ajax请求不能发送</li>
+</ul>
+
+<p>如何打破这些限制呢？</p>
+<ul>
+  <li>document.domain：两个网页一级域名相同、二级域名不同则可设置相同的document.domain共享cookie。</li>
+  <li>window.name：通过在子窗口（iframe窗口、window.open打开的窗口）将信息写入window.name，跳回父窗口，父窗口读取window.name，则可获取对方的DOM。</li>
+  <li>window.postMessage：HTML5的跨文档通信 API（Cross-document messaging），允许跨窗口通信，包括读写localDtorage</li>
+</ul>
+
+<p>以上不作细说，以下细说ajax跨域的方法：</p>
+
+<h2 id="ajax跨域的常用方法">Ajax跨域的常用方法</h2>
+<h3 id="jsonp">JSONP</h3>
+<p>JSON with padding（填充式JSON/参数式JSON），即被包含在函数调用中的JSON。JSONP由回调函数和数据组成。
+它的基本思想是，由于<code class="language-plaintext highlighter-rouge">&lt;img&gt;</code>、<code class="language-plaintext highlighter-rouge">&lt;script&gt;</code>都能不受限制地从其他域加载资源，网页通过添加一个<code class="language-plaintext highlighter-rouge">&lt;script&gt;</code>元素，向服务器请求JSON数据，这种做法不受同源政策限制。服务器收到请求后，将数据放在一个指定名字的回调函数里传回来。
+JS代码如下：</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">function</span> <span class="nf">addScriptTag</span><span class="p">(</span><span class="nx">src</span><span class="p">)</span> <span class="p">{</span>
+	<span class="kd">var</span> <span class="nx">script</span> <span class="o">=</span> <span class="nb">document</span><span class="p">.</span><span class="nf">createElement</span><span class="p">(</span><span class="dl">"</span><span class="s2">script</span><span class="dl">"</span><span class="p">);</span>
+	<span class="nx">script</span><span class="p">.</span><span class="nf">setAttribute</span><span class="p">(</span><span class="dl">"</span><span class="s2">type</span><span class="dl">"</span><span class="p">,</span><span class="dl">"</span><span class="s2">text/javascript</span><span class="dl">"</span><span class="p">);</span>
+	<span class="nx">script</span><span class="p">.</span><span class="nx">src</span> <span class="o">=</span> <span class="nx">src</span><span class="p">;</span>
+	<span class="nb">document</span><span class="p">.</span><span class="nx">body</span><span class="p">.</span><span class="nf">appendChild</span><span class="p">(</span><span class="nx">script</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="kd">function</span> <span class="nf">foo</span><span class="p">(</span><span class="nx">data</span><span class="p">)</span> <span class="p">{</span>
+	<span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="dl">'</span><span class="s1">success:</span><span class="dl">'</span> <span class="o">+</span> <span class="nx">data</span><span class="p">.</span><span class="nx">msg</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="nb">window</span><span class="p">.</span><span class="nx">onload</span> <span class="o">=</span> <span class="kd">function</span><span class="p">()</span> <span class="p">{</span>
+	<span class="nf">addScriptTag</span><span class="p">(</span><span class="dl">"</span><span class="s2">http://119.29.142.213/static/201609/demo.php?callback=foo</span><span class="dl">"</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div></div>
+<p>也可以用jQuery实现：</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nx">$</span><span class="p">.</span><span class="nf">ajax</span><span class="p">({</span>
+	<span class="na">type</span><span class="p">:</span> <span class="dl">"</span><span class="s2">GET</span><span class="dl">"</span><span class="p">,</span>
+	<span class="c1">//jsonp方式只支持GET请求</span>
+	<span class="na">url</span><span class="p">:</span> <span class="dl">"</span><span class="s2">http://119.29.142.213/static/201609/demo.php</span><span class="dl">"</span><span class="p">,</span>
+	<span class="na">dataType</span><span class="p">:</span> <span class="dl">"</span><span class="s2">jsonp</span><span class="dl">"</span><span class="p">,</span>
+	<span class="na">jsonp</span><span class="p">:</span> <span class="dl">"</span><span class="s2">callback</span><span class="dl">"</span><span class="p">,</span>
+	<span class="na">success</span><span class="p">:</span> <span class="kd">function</span><span class="p">(</span><span class="nx">data</span><span class="p">){</span>
+		<span class="k">if</span><span class="p">(</span><span class="nx">data</span><span class="p">.</span><span class="nx">success</span><span class="p">){</span>
+			<span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="nx">data</span><span class="p">.</span><span class="nx">msg</span><span class="p">);</span>
+		<span class="p">}</span> <span class="k">else</span> <span class="p">{</span>
+			<span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="dl">"</span><span class="s2">出现错误：</span><span class="dl">"</span> <span class="o">+</span> <span class="nx">data</span><span class="p">.</span><span class="nx">msg</span><span class="p">);</span>
+		<span class="p">}</span>
+	<span class="p">},</span>
+	<span class="na">error</span><span class="p">:</span> <span class="kd">function</span><span class="p">(</span><span class="nx">jqXHR</span><span class="p">){</span>
+		<span class="nf">alert</span><span class="p">(</span><span class="dl">"</span><span class="s2">发生错误:</span><span class="dl">"</span> <span class="o">+</span> <span class="nx">jqXHR</span><span class="p">.</span><span class="nx">status</span><span class="p">)</span>
+	<span class="p">}</span>
+<span class="p">})</span>
+</code></pre></div></div>
+<p>php代码如下：</p>
+<div class="language-php highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="cp">&lt;?php</span>
+	<span class="nv">$jsonp</span> <span class="o">=</span> <span class="nv">$_GET</span><span class="p">[</span><span class="s2">"callback"</span><span class="p">];</span>
+	<span class="nv">$result</span> <span class="o">=</span> <span class="nv">$jsonp</span> <span class="mf">.</span> <span class="s1">'({"success":true,"msg":"msg from server"})'</span><span class="p">;</span>
+	<span class="k">echo</span> <span class="nv">$result</span><span class="p">;</span>
+<span class="cp">?&gt;</span>
+</code></pre></div></div>
+
+<h3 id="corscross-origin-resource-share">CORS(Cross Origin Resource Share)</h3>
+<p>CORS需要浏览器和服务器同时支持。目前，所有浏览器都支持该功能，IE浏览器不能低于IE10。整个CORS通信过程，都是浏览器自动完成，不需要用户参与。只需要服务器实现CORS接口就可以了。
+我尝试用php实现CORS接口，加入如下代码：</p>
+<div class="language-php highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nv">$origin</span><span class="o">=</span><span class="k">isset</span><span class="p">(</span><span class="nv">$_SERVER</span><span class="p">[</span><span class="s1">'HTTP_ORIGIN'</span><span class="p">])</span><span class="o">?</span><span class="nv">$_SERVER</span><span class="p">[</span><span class="s1">'HTTP_ORIGIN'</span><span class="p">]</span><span class="o">:</span><span class="s1">''</span><span class="p">;</span>
+<span class="cd">/************** 获取客户端的Origin域名 **************/</span>
+<span class="nb">header</span><span class="p">(</span><span class="s1">'Access-Control-Allow-Origin:'</span><span class="mf">.</span><span class="nv">$origin</span><span class="p">);</span>
+</code></pre></div></div>
+<p>过程是这样的：urlA上的页面获取urlB上的资源，浏览器会检查服务器B的HTTP头(HEAD请求)，如果Access-Control-Allow-Origin中有urlA，或者是通配符*，浏览器就会允许跨域。
+跨域请求成功的请求头如下。浏览器发现这次跨源AJAX请求是简单请求，就自动在头信息之中，添加一个Origin字段。因为是我本地文件发出的，所以这里是file://。</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Accept:*/*
+Accept-Encoding:gzip, deflate, sdch
+Accept-Language:zh-CN,zh;q=0.8
+Cache-Control:max-age=0
+Connection:keep-alive
+Host:119.29.142.213
+Origin:file://
+User-Agent:Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/53.0.2785.116 Safari/537.36
+</code></pre></div></div>
+<p>回应头如下，Access-Control-Allow-Origin的值要么是请求时Origin字段的值，要么是一个*，表示接受任意域名的请求。</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Access-Control-Allow-Origin:file://
+Connection:keep-alive
+Content-Length:12
+Content-Type:text/html
+Date:Wed, 21 Sep 2016 13:53:41 GMT
+Server:nginx/1.0.15
+Vary:Accept-Encoding
+X-Powered-By:PHP/5.2.17p1
+</code></pre></div></div>
+<p>非简单请求（非简单请求是那种对服务器有特殊要求的请求，比如请求方法是PUT或DELETE，或者Content-Type字段的类型是application/json。）这里不再细述，<a href="http://www.ruanyifeng.com/blog/2016/04/cors.html">阮一峰的跨域资源共享 CORS 详解</a>有更详细的解释。</p>
+
+<h3 id="websocket">WebSocket</h3>
+<p>WebSocket使用ws://（非加密）和wss://（加密）作为协议前缀。该协议不实行同源政策，只要服务器支持，就可以通过它进行跨源通信。这种协议专门为快速传输小数据设计，适合用于移动端。
+JS代码</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">var</span> <span class="nx">socket</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">WebSocket</span><span class="p">(</span><span class="dl">"</span><span class="s2">ws://127.0.0.1:8888/</span><span class="dl">"</span><span class="p">);</span>
+<span class="kd">var</span> <span class="nx">message</span> <span class="o">=</span> <span class="p">{</span>
+	<span class="na">time</span><span class="p">:</span> <span class="k">new</span> <span class="nc">Date</span><span class="p">(),</span>
+	<span class="na">text</span><span class="p">:</span> <span class="dl">"</span><span class="s2">Hello from my file</span><span class="dl">"</span>
+<span class="p">}</span>
+<span class="nx">socket</span><span class="p">.</span><span class="nx">onopen</span> <span class="o">=</span> <span class="kd">function</span><span class="p">(</span><span class="nx">e</span><span class="p">)</span> <span class="p">{</span>
+	<span class="nx">socket</span><span class="p">.</span><span class="nf">send</span><span class="p">(</span><span class="nx">JSON</span><span class="p">.</span><span class="nf">stringify</span><span class="p">(</span><span class="nx">message</span><span class="p">));</span>
+<span class="p">}</span>
+<span class="nx">socket</span><span class="p">.</span><span class="nx">onmessage</span> <span class="o">=</span> <span class="kd">function</span><span class="p">(</span><span class="nx">event</span><span class="p">)</span> <span class="p">{</span>
+	<span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">data</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div></div>
+<p>用NodeJS搭建本地服务器</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">var</span> <span class="nx">http</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">http</span><span class="dl">'</span><span class="p">);</span>
+<span class="kd">var</span> <span class="nx">ws</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">ws</span><span class="dl">'</span><span class="p">);</span>
+
+<span class="kd">var</span> <span class="nx">app</span> <span class="o">=</span> <span class="nx">http</span>
+	<span class="p">.</span><span class="nf">createServer</span><span class="p">(</span><span class="kd">function</span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="nx">res</span><span class="p">){</span>
+		<span class="nx">res</span><span class="p">.</span><span class="nf">writeHead</span><span class="p">(</span><span class="mi">200</span><span class="p">,</span> <span class="p">{</span><span class="dl">'</span><span class="s1">Content-Type</span><span class="dl">'</span><span class="p">:</span> <span class="dl">'</span><span class="s1">text/plain</span><span class="dl">'</span><span class="p">});</span>
+		<span class="nx">res</span><span class="p">.</span><span class="nf">write</span><span class="p">(</span><span class="dl">'</span><span class="s1">Hello WebSocket from server</span><span class="dl">'</span><span class="p">);</span>
+		<span class="nx">res</span><span class="p">.</span><span class="nf">end</span><span class="p">();</span>
+	<span class="p">})</span>
+	<span class="p">.</span><span class="nf">listen</span><span class="p">(</span><span class="mi">8888</span><span class="p">);</span>
+<span class="kd">var</span> <span class="nx">WebSocketServer</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">ws</span><span class="dl">'</span><span class="p">).</span><span class="nx">Server</span><span class="p">,</span>
+    <span class="nx">wss</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">WebSocketServer</span><span class="p">(</span> <span class="p">{</span> <span class="na">server</span> <span class="p">:</span> <span class="nx">app</span> <span class="p">}</span> <span class="p">);</span>
+
+<span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="dl">'</span><span class="s1">Server running at http://127.0.0.1:8888</span><span class="dl">'</span><span class="p">);</span>
+</code></pre></div></div>
+<p>请求头如下</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>GET ws://127.0.0.1:8888/ HTTP/1.1
+Host: 127.0.0.1:8888
+Connection: Upgrade
+Pragma: no-cache
+Cache-Control: no-cache
+Upgrade: websocket
+Origin: file://
+Sec-WebSocket-Version: 13
+User-Agent: Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/53.0.2785.116 Safari/537.36
+</code></pre></div></div>
+<p>回应头如下</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>HTTP/1.1 101 Switching Protocols
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Accept: wUpcqQA/Kzv80w5vM90HFf3WN10=
+Sec-WebSocket-Extensions: permessage-deflate
+</code></pre></div></div>
+
+<h3 id="区别">区别</h3>
+<ul>
+  <li>JSONP只支持GET请求，但优势在于支持老式浏览器，以及可以向不支持CORS的网站请求数据。</li>
+  <li>CORS支持所有类型的HTTP请求。</li>
+  <li>WebSocket的特别之处是它是双向通信的，</li>
+</ul>
+
+<h2 id="xss与crsf攻击">XSS与CRSF攻击</h2>
+<p>在这里顺带一提XSS与CSRF攻击</p>
+
+<h3 id="xss">XSS</h3>
+<p>XSS（Cross-site scripting，跨站脚本），是注入攻击的一种。即攻击者的输入没有经过严格的控制进入了数据库，最终显示给来访的用户，导致可以在来访用户的浏览器里执行这些代码。例如发布评论，提交含有 JavaScript 的内容文本。这时服务器端如果没有过滤或转义掉这些脚本，作为内容发布到了页面上，其他用户访问这个页面的时候就会运行这些脚本。
+可能是无聊恶意的<code class="language-plaintext highlighter-rouge">&lt;script&gt;alert(哈哈哈你关不掉我的~)&lt;/script&gt;</code>，也可能是恶意修改站点原数据，甚至通过跨域请求直接加载恶意站点以窃取cookie和登录信息等，例如，建立一个收集信息的恶意网站，然后在评论中写入获取cookie、对恶意网站发起请求的代码，从而把包含了用户的帐号和其他隐私的信息发送到收集服务器上。
+一些防御措施：</p>
+<ul>
+  <li>对输入进行处理、过滤，把<code class="language-plaintext highlighter-rouge">&lt;</code>转换成<code class="language-plaintext highlighter-rouge">&amp;lt;</code>等等
+CSRF（Cross-site request forgery，跨站请求伪造）。</li>
+  <li>设置HttpOnly属性，防止劫取Cookie，js只能读到带有HttpOnly属性的Cookie</li>
+</ul>
+
+<h3 id="csrf">CSRF</h3>
+<p>XSS 是实现 CSRF 的诸多途径中的一条。CRSF（Cross-site request forgery，跨站请求伪造），是伪造请求，冒充用户在站内的正常操作。即用户登录受信任网站A，并在本地生成Cookie。然后在不登出A的情况下，访问危险网站B。
+例如，银行网站A，它以GET请求来完成银行转账的操作，如：<code class="language-plaintext highlighter-rouge">http://www.mybank.com/Transfer.php?toBankId=11&amp;money=1000</code>。危险网站B利用<code class="language-plaintext highlighter-rouge">&lt;img&gt;</code>能不受限制地从其他域加载资源，写入代码<code class="language-plaintext highlighter-rouge">&lt;img src=http://www.mybank.com/Transfer.php?toBankId=11&amp;money=1000&gt;</code>。这样，你的浏览器会带上你的银行网站A的Cookie发出Get请求，结果银行网站服务器收到请求后，认为这是一个更新资源操作（转账操作），所以就立刻进行转账操作。如果网站用的是POST请求，还可以利用XSS注入JS代码发送POST请求等等。
+一些防御措施：</p>
+<ul>
+  <li>判断 referer：在HTTP头中有一个字段叫Referer，它记录了该HTTP请求的来源地址。网站可以对每一个请求验证其Referer值，如果Referer是其他网站的话就拒绝该请求。但是也有侵入者手动改变了referer值的可能。</li>
+  <li>在请求地址中添加token并验证：系统开发者可以在HTTP请求中以参数的形式加入一个随机产生的token，并在服务器端建立一个拦截器来验证这个token，如果请求中没有token或者token内容不正确，则认为可能是CSRF攻击而拒绝该请求。如果放到地址不够安全，也可以把token放到HTTP头中自定义的属性并验证。</li>
+</ul>
+
+<p>详细解释请看参考文章<a href="http://www.cnblogs.com/imwtr/p/4763457.html">XSS 和 CSRF 攻击</a>。</p>
+
+<h2 id="参考">参考</h2>
+<ul>
+  <li><a href="http://www.ruanyifeng.com/blog/2016/04/same-origin-policy.html">浏览器同源政策及其规避方法</a></li>
+  <li><a href="http://www.ruanyifeng.com/blog/2016/04/cors.html">跨域资源共享 CORS 详解</a></li>
+  <li><a href="http://www.cnblogs.com/imwtr/p/4763457.html">XSS 和 CSRF 攻击</a></li>
+  <li><a href="https://blog.tonyseek.com/post/introduce-to-xss-and-csrf/">总结 XSS 与 CSRF 两种跨站攻击</a></li>
+  <li>《JavaScript 高级程序设计》</li>
+</ul>
+
+  </div><a class="u-url" href="/javascript/2016/09/20/ajax.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Happy Mei</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Happy Mei</li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/happy-mei"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#github"></use></svg> <span class="username">happy-mei</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>A frontend developer&#39;s blog</p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

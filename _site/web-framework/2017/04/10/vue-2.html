@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Vue.js学习笔记二：vue-router2.0快速建构SPA项目 | Happy Mei</title>
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="Vue.js学习笔记二：vue-router2.0快速建构SPA项目" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="前言 时隔几个月，决定再写一篇关于Vue.js学习的文章（上一篇在这里）。 借此文来总结一下怎么样用vue2.0+webpack快速地搭建SPA的开发框架。 安装 Vue.js 提供一个官方命令行工具，可用于快速搭建大型单页应用。该工具提供开箱即用的构建工具配置，带来现代化的前端开发流程。只需几分钟即可创建并启动一个带热重载、保存时静态检查以及可用于生产环境的构建配置的项目： # 全局安装 vue-cli $ npm install --global vue-cli # 创建一个基于 webpack 模板的新项目，中途会问你Install vue-router? (Y/n)填Y安装 $ vue init webpack my-project # 安装依赖，走你 $ cd my-project $ npm install $ npm run dev 国内可以使用cnpm命令更节省时间。" />
+<meta property="og:description" content="前言 时隔几个月，决定再写一篇关于Vue.js学习的文章（上一篇在这里）。 借此文来总结一下怎么样用vue2.0+webpack快速地搭建SPA的开发框架。 安装 Vue.js 提供一个官方命令行工具，可用于快速搭建大型单页应用。该工具提供开箱即用的构建工具配置，带来现代化的前端开发流程。只需几分钟即可创建并启动一个带热重载、保存时静态检查以及可用于生产环境的构建配置的项目： # 全局安装 vue-cli $ npm install --global vue-cli # 创建一个基于 webpack 模板的新项目，中途会问你Install vue-router? (Y/n)填Y安装 $ vue init webpack my-project # 安装依赖，走你 $ cd my-project $ npm install $ npm run dev 国内可以使用cnpm命令更节省时间。" />
+<link rel="canonical" href="http://localhost:4000/web-framework/2017/04/10/vue-2.html" />
+<meta property="og:url" content="http://localhost:4000/web-framework/2017/04/10/vue-2.html" />
+<meta property="og:site_name" content="Happy Mei" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2017-04-10T15:08:43+12:00" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="Vue.js学习笔记二：vue-router2.0快速建构SPA项目" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2017-04-10T15:08:43+12:00","datePublished":"2017-04-10T15:08:43+12:00","description":"前言 时隔几个月，决定再写一篇关于Vue.js学习的文章（上一篇在这里）。 借此文来总结一下怎么样用vue2.0+webpack快速地搭建SPA的开发框架。 安装 Vue.js 提供一个官方命令行工具，可用于快速搭建大型单页应用。该工具提供开箱即用的构建工具配置，带来现代化的前端开发流程。只需几分钟即可创建并启动一个带热重载、保存时静态检查以及可用于生产环境的构建配置的项目： # 全局安装 vue-cli $ npm install --global vue-cli # 创建一个基于 webpack 模板的新项目，中途会问你Install vue-router? (Y/n)填Y安装 $ vue init webpack my-project # 安装依赖，走你 $ cd my-project $ npm install $ npm run dev 国内可以使用cnpm命令更节省时间。","headline":"Vue.js学习笔记二：vue-router2.0快速建构SPA项目","mainEntityOfPage":{"@type":"WebPage","@id":"http://localhost:4000/web-framework/2017/04/10/vue-2.html"},"url":"http://localhost:4000/web-framework/2017/04/10/vue-2.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/assets/main.css"><link type="application/atom+xml" rel="alternate" href="http://localhost:4000/feed.xml" title="Happy Mei" /></head>
+<body><header class="site-header" role="banner">
+
+  <div class="wrapper"><a class="site-title" rel="author" href="/">Happy Mei</a><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="/about/">About</a></div>
+      </nav></div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">Vue.js学习笔记二：vue-router2.0快速建构SPA项目</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2017-04-10T15:08:43+12:00" itemprop="datePublished">Apr 10, 2017
+      </time></p>
+  </header>
+
+  <div class="post-content e-content" itemprop="articleBody">
+    <h2 id="前言">前言</h2>
+<p>时隔几个月，决定再写一篇关于Vue.js学习的文章（上一篇在<a href="https://seminelee.github.io/2016/08/18/vue-1/">这里</a>）。
+<!-- more -->
+借此文来总结一下怎么样用vue2.0+webpack快速地搭建SPA的开发框架。</p>
+<h2 id="安装">安装</h2>
+<p>Vue.js 提供一个官方命令行工具，可用于快速搭建大型单页应用。该工具提供开箱即用的构建工具配置，带来现代化的前端开发流程。只需几分钟即可创建并启动一个带热重载、保存时静态检查以及可用于生产环境的构建配置的项目：</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># 全局安装 vue-cli</span>
+<span class="nv">$ </span>npm <span class="nb">install</span> <span class="nt">--global</span> vue-cli
+<span class="c"># 创建一个基于 webpack 模板的新项目，中途会问你Install vue-router? (Y/n)填Y安装</span>
+<span class="nv">$ </span>vue init webpack my-project
+<span class="c"># 安装依赖，走你</span>
+<span class="nv">$ </span><span class="nb">cd </span>my-project
+<span class="nv">$ </span>npm <span class="nb">install</span>
+<span class="nv">$ </span>npm run dev
+</code></pre></div></div>
+<p>国内可以使用cnpm命令更节省时间。</p>
+
+<p>简单说一下package.json里的部分配置</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span>
+    <span class="c1">// ...</span>
+    <span class="c1">// npm run dev 开发环境，浏览器打开http://localhost:8080/</span>
+    <span class="c1">// npm run build 生产环境</span>
+    <span class="dl">"</span><span class="s2">scripts</span><span class="dl">"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="dl">"</span><span class="s2">dev</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">node build/dev-server.js</span><span class="dl">"</span><span class="p">,</span>
+        <span class="dl">"</span><span class="s2">build</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">node build/build.js</span><span class="dl">"</span>
+    <span class="p">},</span>
+    <span class="c1">// ...</span>
+    <span class="dl">"</span><span class="s2">devDependencies</span><span class="dl">"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="c1">// 打包编译</span>
+        <span class="dl">"</span><span class="s2">webpack</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">^2.2.1</span><span class="dl">"</span><span class="p">,</span>
+        <span class="c1">// 中间件，webpack 热重载(开发时实时刷新)</span>
+        <span class="dl">"</span><span class="s2">webpack-dev-middleware</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">^1.10.0</span><span class="dl">"</span><span class="p">,</span>
+        <span class="dl">"</span><span class="s2">webpack-hot-middleware</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">^2.16.1</span><span class="dl">"</span><span class="p">,</span>
+        <span class="c1">// 配置分离，将配置定义在config/下，然后合并成最终的配置，以避免webpack.config.js臃肿</span>
+        <span class="dl">"</span><span class="s2">webpack-merge</span><span class="dl">"</span><span class="p">:</span> <span class="dl">"</span><span class="s2">^2.6.1</span><span class="dl">"</span>
+    <span class="p">},</span>
+    <span class="c1">// ...</span>
+<span class="p">}</span>
+</code></pre></div></div>
+<p>可以在config/index.js中修改端口号和更改打包文件的存放位置。</p>
+<h2 id="路由配置">路由配置</h2>
+<p>新建好必要的文件，components/文件结构如下</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">.</span>
+├── hello.vue
+├── about.vue
+├── notfound.vue
+├── posts
+│   ├── hotest.vue
+│   └── latest.vue
+└── posts.vue
+</code></pre></div></div>
+
+<p>在src/router/index.js中进行路由配置</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="nx">Vue</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">vue</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">import</span> <span class="nx">Router</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">vue-router</span><span class="dl">'</span><span class="p">;</span>
+<span class="c1">// 引入组件</span>
+<span class="k">import</span> <span class="nx">Hello</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">@/components/hello</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">import</span> <span class="nx">Posts</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">@/components/posts.vue</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">import</span> <span class="nx">Hotest</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">@/components/posts/hotest</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">import</span> <span class="nx">Latest</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">@/components/posts/latest</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">import</span> <span class="nx">About</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">@/components/about</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">import</span> <span class="nx">Notfound</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">@/components/notfound</span><span class="dl">'</span><span class="p">;</span>
+
+<span class="c1">// 挂载根实例</span>
+<span class="nx">Vue</span><span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="nx">Router</span><span class="p">);</span>
+
+<span class="c1">// 创建 router 实例</span>
+<span class="k">export</span> <span class="k">default</span> <span class="k">new</span> <span class="nc">Router</span><span class="p">({</span>
+    <span class="c1">// 定义路由</span>
+    <span class="c1">// 每个路由应该映射一个组件。</span>
+  <span class="na">routes</span><span class="p">:</span> <span class="p">[</span>
+    <span class="p">{</span>
+        <span class="na">path</span><span class="p">:</span> <span class="dl">'</span><span class="s1">/</span><span class="dl">'</span><span class="p">,</span>
+        <span class="na">name</span><span class="p">:</span> <span class="dl">'</span><span class="s1">Hello</span><span class="dl">'</span><span class="p">,</span>
+        <span class="na">component</span><span class="p">:</span> <span class="nx">Hello</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="na">path</span><span class="p">:</span> <span class="dl">'</span><span class="s1">/posts</span><span class="dl">'</span><span class="p">,</span>
+        <span class="na">name</span><span class="p">:</span> <span class="dl">'</span><span class="s1">posts</span><span class="dl">'</span><span class="p">,</span>
+        <span class="na">component</span><span class="p">:</span> <span class="nx">Posts</span><span class="p">,</span>
+        <span class="c1">// 嵌套路由</span>
+        <span class="na">children</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span> <span class="na">path</span><span class="p">:</span> <span class="dl">'</span><span class="s1">hotest</span><span class="dl">'</span><span class="p">,</span> <span class="na">component</span><span class="p">:</span> <span class="nx">Hotest</span> <span class="p">},</span>
+            <span class="p">{</span> <span class="na">path</span><span class="p">:</span> <span class="dl">'</span><span class="s1">latest</span><span class="dl">'</span><span class="p">,</span> <span class="na">component</span><span class="p">:</span> <span class="nx">Latest</span> <span class="p">}</span>
+        <span class="p">]</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="na">path</span><span class="p">:</span> <span class="dl">'</span><span class="s1">/about</span><span class="dl">'</span><span class="p">,</span>
+        <span class="na">name</span><span class="p">:</span> <span class="dl">'</span><span class="s1">about</span><span class="dl">'</span><span class="p">,</span>
+        <span class="na">component</span><span class="p">:</span> <span class="nx">About</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="c1">// 其余的不能匹配到的路由</span>
+        <span class="na">path</span><span class="p">:</span> <span class="dl">'</span><span class="s1">*</span><span class="dl">'</span><span class="p">,</span>
+        <span class="na">component</span><span class="p">:</span> <span class="nx">Notfound</span>
+    <span class="p">}</span>
+  <span class="p">]</span>
+<span class="p">})</span>
+</code></pre></div></div>
+<p>App.vue</p>
+<div class="language-html highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nt">&lt;template&gt;</span>
+  <span class="nt">&lt;div</span> <span class="na">id=</span><span class="s">"app"</span><span class="nt">&gt;</span>
+    <span class="c">&lt;!-- 使用 router-link 组件来导航. --&gt;</span>
+    <span class="c">&lt;!-- 通过传入 `to` 属性指定链接. --&gt;</span>
+    <span class="c">&lt;!-- &lt;router-link&gt; 默认会被渲染成一个 `&lt;a&gt;` 标签 --&gt;</span>
+    <span class="c">&lt;!-- "是否激活" 默认类名的依据是 inclusive match（全包含匹配）。按照这个规则，&lt;router-link to="/"&gt; 将会点亮各个路由！想要链接使用 "exact 匹配模式"，则使用 exact 属性 --&gt;</span>
+    <span class="nt">&lt;router-link</span> <span class="na">to=</span><span class="s">"/"</span> <span class="na">exact</span><span class="nt">&gt;</span>首页<span class="nt">&lt;/router-link&gt;</span>
+    <span class="nt">&lt;router-link</span> <span class="na">to=</span><span class="s">"/posts"</span><span class="nt">&gt;</span>文章<span class="nt">&lt;/router-link&gt;</span>
+    <span class="nt">&lt;router-link</span> <span class="na">to=</span><span class="s">"/about"</span><span class="nt">&gt;</span>关于<span class="nt">&lt;/router-link&gt;</span>
+    <span class="c">&lt;!-- 路由匹配到的组件将渲染在这里 --&gt;</span>
+    <span class="nt">&lt;router-view&gt;&lt;/router-view&gt;</span>
+  <span class="nt">&lt;/div&gt;</span>
+<span class="nt">&lt;/template&gt;</span>
+</code></pre></div></div>
+<p>posts.vue</p>
+<div class="language-html highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nt">&lt;template&gt;</span>
+    <span class="nt">&lt;div</span> <span class="na">id=</span><span class="s">"posts"</span><span class="nt">&gt;</span>
+        <span class="nt">&lt;h1&gt;</span>文章<span class="nt">&lt;/h1&gt;</span>
+        <span class="nt">&lt;router-link</span> <span class="na">to=</span><span class="s">"/posts/hotest"</span><span class="nt">&gt;</span>最热文章<span class="nt">&lt;/router-link&gt;</span>
+        <span class="nt">&lt;router-link</span> <span class="na">to=</span><span class="s">"/posts/latest"</span><span class="nt">&gt;</span>最新文章<span class="nt">&lt;/router-link&gt;</span>
+        <span class="c">&lt;!-- 路由匹配到的组件将渲染在这里 --&gt;</span>
+        <span class="nt">&lt;router-view&gt;&lt;/router-view&gt;</span>
+    <span class="nt">&lt;/div&gt;</span>
+<span class="nt">&lt;/template&gt;</span>
+</code></pre></div></div>
+<p>其他组件就不一一细述了。</p>
+
+<h2 id="视图部分">视图部分</h2>
+<p>现在打开浏览器可以看到是这个样子的。
+首页 /
+<img src="/img/2017/04/vue2-1.jpeg" alt="首页" />
+最热文章 /posts/hotest
+<img src="/img/2017/04/vue2-2.jpeg" alt="最热文章" /></p>
+<h3 id="引入iview">引入iView</h3>
+<p>有点丑对不对，这里为大家推荐一套Vue.js 的高质量 UI 组件库，<a href="https://www.iviewui.com/docs/guide/install">iview</a>。
+这套组件库最近针对vue2.0也推出了iview2.0版本，且开源。我们这里用一下它的导航组件。
+首先安装一下iview</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>npm <span class="nb">install </span>iview <span class="nt">--save-dev</span>
+</code></pre></div></div>
+<p>引入iView
+src/main.js</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">// ...</span>
+<span class="k">import</span> <span class="dl">'</span><span class="s1">iview/dist/styles/iview.css</span><span class="dl">'</span><span class="p">;</span>
+<span class="c1">// ...</span>
+</code></pre></div></div>
+<p>src/router/index.js</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">// ...</span>
+<span class="k">import</span> <span class="nx">iView</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">iview</span><span class="dl">'</span><span class="p">;</span>
+<span class="c1">// ...</span>
+<span class="nx">Vue</span><span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="nx">Router</span><span class="p">);</span>
+<span class="nx">Vue</span><span class="p">.</span><span class="nf">use</span><span class="p">(</span><span class="nx">iView</span><span class="p">);</span>
+
+<span class="k">export</span> <span class="k">default</span> <span class="k">new</span> <span class="nc">Router</span><span class="p">({</span>
+  <span class="c1">// ...</span>
+<span class="p">})</span>
+</code></pre></div></div>
+<h3 id="使用组件">使用组件</h3>
+<p>现在可以尽情使用UI组件啦
+App.vue</p>
+<div class="language-html highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nt">&lt;template&gt;</span>
+  <span class="nt">&lt;div</span> <span class="na">id=</span><span class="s">"app"</span><span class="nt">&gt;</span>
+    <span class="nt">&lt;Menu</span> <span class="na">mode=</span><span class="s">"horizontal"</span> <span class="na">theme=</span><span class="s">"dark"</span> <span class="na">active-name=</span><span class="s">"1"</span><span class="nt">&gt;</span>
+        <span class="nt">&lt;Menu-item</span> <span class="na">name=</span><span class="s">"1"</span><span class="nt">&gt;</span>
+            <span class="nt">&lt;router-link</span> <span class="na">to=</span><span class="s">"/"</span> <span class="na">exact</span><span class="nt">&gt;&lt;Icon</span> <span class="na">type=</span><span class="s">"ios-paper"</span><span class="nt">&gt;&lt;/Icon&gt;</span>首页<span class="nt">&lt;/router-link&gt;</span>
+        <span class="nt">&lt;/Menu-item&gt;</span>
+        <span class="nt">&lt;Menu-item</span> <span class="na">name=</span><span class="s">"2"</span><span class="nt">&gt;</span>
+            <span class="nt">&lt;router-link</span> <span class="na">to=</span><span class="s">"/posts"</span><span class="nt">&gt;&lt;Icon</span> <span class="na">type=</span><span class="s">"ios-people"</span><span class="nt">&gt;&lt;/Icon&gt;</span>文章<span class="nt">&lt;/router-link&gt;</span>
+        <span class="nt">&lt;/Menu-item&gt;</span>
+        <span class="nt">&lt;Menu-item</span> <span class="na">name=</span><span class="s">"3"</span><span class="nt">&gt;</span>
+            <span class="nt">&lt;router-link</span> <span class="na">to=</span><span class="s">"/about"</span><span class="nt">&gt;&lt;Icon</span> <span class="na">type=</span><span class="s">"settings"</span><span class="nt">&gt;&lt;/Icon&gt;</span>关于<span class="nt">&lt;/router-link&gt;</span>
+        <span class="nt">&lt;/Menu-item&gt;</span>
+    <span class="nt">&lt;/Menu&gt;</span>
+    <span class="nt">&lt;router-view&gt;&lt;/router-view&gt;</span>
+  <span class="nt">&lt;/div&gt;</span>
+<span class="nt">&lt;/template&gt;</span>
+</code></pre></div></div>
+<p>posts.vue</p>
+<div class="language-html highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nt">&lt;template&gt;</span>
+    <span class="nt">&lt;div</span> <span class="na">id=</span><span class="s">"posts"</span><span class="nt">&gt;</span>
+        <span class="nt">&lt;Menu</span> <span class="na">mode=</span><span class="s">"horizontal"</span> <span class="na">theme=</span><span class="s">"light"</span> <span class="na">active-name=</span><span class="s">"1"</span><span class="nt">&gt;</span>
+            <span class="nt">&lt;Menu-item</span> <span class="na">name=</span><span class="s">"1"</span><span class="nt">&gt;</span>
+                <span class="nt">&lt;router-link</span> <span class="na">to=</span><span class="s">"/posts/hotest"</span><span class="nt">&gt;</span>最热文章<span class="nt">&lt;/router-link&gt;</span>
+            <span class="nt">&lt;/Menu-item&gt;</span>
+            <span class="nt">&lt;Menu-item</span> <span class="na">name=</span><span class="s">"2"</span><span class="nt">&gt;</span>
+                <span class="nt">&lt;router-link</span> <span class="na">to=</span><span class="s">"/posts/latest"</span><span class="nt">&gt;</span>最新文章<span class="nt">&lt;/router-link&gt;</span>
+            <span class="nt">&lt;/Menu-item&gt;</span>
+        <span class="nt">&lt;/Menu&gt;</span>
+        <span class="nt">&lt;router-view&gt;&lt;/router-view&gt;</span>
+    <span class="nt">&lt;/div&gt;</span>
+<span class="nt">&lt;/template&gt;</span>
+</code></pre></div></div>
+<p>基本上就好了，但是我们发现一个问题，刷新的时候导航不能实时显示当前路由所对应的菜单。优化如下</p>
+<div class="language-html highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nt">&lt;template&gt;</span>
+  <span class="nt">&lt;div</span> <span class="na">id=</span><span class="s">"app"</span><span class="nt">&gt;</span>
+    <span class="nt">&lt;Menu</span> <span class="na">mode=</span><span class="s">"horizontal"</span> <span class="na">theme=</span><span class="s">"dark"</span> <span class="na">:active-name=</span><span class="s">"key"</span><span class="nt">&gt;</span>
+        <span class="nt">&lt;Menu-item</span> <span class="na">name=</span><span class="s">"/"</span><span class="nt">&gt;</span>
+          <span class="nt">&lt;router-link</span> <span class="na">to=</span><span class="s">"/"</span> <span class="na">exact</span><span class="nt">&gt;&lt;Icon</span> <span class="na">type=</span><span class="s">"ios-paper"</span><span class="nt">&gt;&lt;/Icon&gt;</span>首页<span class="nt">&lt;/router-link&gt;</span>
+        <span class="nt">&lt;/Menu-item&gt;</span>
+        <span class="nt">&lt;Menu-item</span> <span class="na">name=</span><span class="s">"/posts/hotest"</span><span class="nt">&gt;</span>
+          <span class="nt">&lt;router-link</span> <span class="na">to=</span><span class="s">"/posts/hotest"</span><span class="nt">&gt;&lt;Icon</span> <span class="na">type=</span><span class="s">"ios-people"</span><span class="nt">&gt;&lt;/Icon&gt;</span>文章<span class="nt">&lt;/router-link&gt;</span>
+        <span class="nt">&lt;/Menu-item&gt;</span>
+        <span class="nt">&lt;Menu-item</span> <span class="na">name=</span><span class="s">"/about"</span><span class="nt">&gt;</span>
+            <span class="nt">&lt;router-link</span> <span class="na">to=</span><span class="s">"/about"</span><span class="nt">&gt;&lt;Icon</span> <span class="na">type=</span><span class="s">"settings"</span><span class="nt">&gt;&lt;/Icon&gt;</span>关于<span class="nt">&lt;/router-link&gt;</span>
+        <span class="nt">&lt;/Menu-item&gt;</span>
+    <span class="nt">&lt;/Menu&gt;</span>
+    <span class="nt">&lt;router-view&gt;&lt;/router-view&gt;</span>
+  <span class="nt">&lt;/div&gt;</span>
+<span class="nt">&lt;/template&gt;</span>
+
+<span class="nt">&lt;script&gt;</span>
+<span class="k">import</span> <span class="nx">router</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">./router</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">export</span> <span class="k">default</span> <span class="p">{</span>
+  <span class="na">name</span><span class="p">:</span> <span class="dl">'</span><span class="s1">app</span><span class="dl">'</span><span class="p">,</span>
+  <span class="nf">mounted</span><span class="p">(){</span>
+    <span class="kd">var</span> <span class="nx">rootKey</span> <span class="o">=</span> <span class="k">this</span><span class="p">.</span><span class="nx">$route</span><span class="p">.</span><span class="nx">path</span><span class="p">.</span><span class="nf">split</span><span class="p">(</span><span class="dl">'</span><span class="s1">/</span><span class="dl">'</span><span class="p">)[</span><span class="mi">1</span><span class="p">];</span>
+    <span class="k">this</span><span class="p">.</span><span class="nx">key</span> <span class="o">=</span> <span class="nx">rootKey</span> <span class="o">==</span> <span class="dl">''</span> <span class="p">?</span> <span class="dl">'</span><span class="s1">/</span><span class="dl">'</span> <span class="p">:</span> <span class="nx">rootKey</span><span class="p">;</span>
+  <span class="p">},</span>
+  <span class="nf">data</span><span class="p">(){</span>
+    <span class="k">return</span> <span class="p">{</span>
+      <span class="na">key</span><span class="p">:</span> <span class="dl">''</span>
+    <span class="p">}</span>
+  <span class="p">}</span>
+<span class="p">}</span>
+<span class="nt">&lt;/script&gt;</span>
+<span class="nt">&lt;style&gt;</span>
+<span class="c">/* ... */</span>
+<span class="nt">li</span><span class="nc">.ivu-menu-item</span> <span class="nt">a</span> <span class="p">{</span>
+  <span class="nl">display</span><span class="p">:</span> <span class="n">inline-block</span><span class="p">;</span>
+  <span class="nl">color</span><span class="p">:</span> <span class="nb">inherit</span><span class="p">;</span>
+  <span class="nl">height</span><span class="p">:</span> <span class="m">60px</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="nt">&lt;/style&gt;</span>
+</code></pre></div></div>
+<p>posts.vue同理</p>
+
+<h2 id="常见报错">常见报错</h2>
+<ul>
+  <li>ERROR in ./src/view/BootPage.vue
+template syntax error Component template should contain exactly one root element:…
+实际意思：在vue-router2.0中，事件template的根节点只能有一个。</li>
+  <li>
+    <p>(found in anonymous component - use the “name” option for better debugging messages.)
+实际意思：在vue-router1.0和vue-router2.0中有些指令和语法已经发生了变化。</p>
+  </li>
+</ul>
+
+<h2 id="代码地址">代码地址</h2>
+
+<ul>
+  <li>体验地址：http://119.29.142.213/vue2demo/#/posts/hotest</li>
+  <li>代码地址：https://github.com/seminelee/vue2-demo.git</li>
+</ul>
+
+<h2 id="题外话">题外话</h2>
+<p>多说崩了，换成了<a href="https://www.drixn.com/2017/LiveReCommentsSystem/">来必力</a>，虽然是韩国的-_-但是看起来不会轻易垮。之前的评论全没有了= =深感抱歉
+以后有机会想做一个自己网站用的评论系统&gt; v &lt;（不要乱立flag啊少女）</p>
+
+  </div><a class="u-url" href="/web-framework/2017/04/10/vue-2.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Happy Mei</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Happy Mei</li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/happy-mei"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#github"></use></svg> <span class="username">happy-mei</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>A frontend developer&#39;s blog</p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

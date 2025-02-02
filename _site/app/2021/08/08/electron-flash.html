@@ -1,0 +1,136 @@
+<h1 id="0-背景">0 背景</h1>
+<p>从小学开始，我就很喜欢玩4399上的<a href="http://www.4399.com/flash/17801_4.htm">宠物连连看flash小游戏</a>。</p>
+
+<p>然而，因为flash的安全性等问题，很多浏览器都不再支持flash。比如chrome，自 2021 年起，<a href="https://www.blog.google/products/chrome/saying-goodbye-flash-chrome/">在任何版本的 Chrome 中，Flash 内容（包括音频和视频）都将无法再正常播放</a>，并且从v88起完全移除Flash插件的相关代码。
+<!-- more -->
+<img src="/img/2021/08/game.png" alt="不能玩了" /></p>
+
+<h1 id="1-解决方案">1 解决方案</h1>
+<p>因此，我想到了，利用 Electron ，指定一个低于v88的版本的chromium，使用 Pepper Flash 插件加载钟爱的flash小游戏，以供随时娱乐^ ^。</p>
+
+<h2 id="11-electron原理">1.1 electron原理</h2>
+<p><a href="https://www.electronjs.org/docs">Electron</a>是一个使用 JavaScript、HTML 和 CSS 构建桌面应用程序的框架。它嵌入了 Chromium 和 Node.js，允许您使用 JavaScript、HTML 和 CSS  代码创建 在Windows、 macOS和Linux上运行的跨平台应用。</p>
+
+<p>按我的理解，就是利用Node.js创建一个服务，把开发者写好的网页部署到Node.js服务中，并在Chromium浏览器中打开这个网址。</p>
+
+<h2 id="12-主要代码">1.2 主要代码</h2>
+<p>版本：项目中的<code class="language-plaintext highlighter-rouge">electron</code>版本为<code class="language-plaintext highlighter-rouge">^11.4.7</code>，chromium版本为<code class="language-plaintext highlighter-rouge">87.0.4280.141</code>。</p>
+
+<p>在<code class="language-plaintext highlighter-rouge">index.html</code>，就只放一个宠物连连看flash小游戏。</p>
+<div class="language-html highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="cp">&lt;!DOCTYPE html&gt;</span>
+<span class="nt">&lt;html&gt;</span>
+  <span class="nt">&lt;head&gt;</span>
+    <span class="nt">&lt;meta</span> <span class="na">charset=</span><span class="s">"UTF-8"</span><span class="nt">&gt;</span>
+    <span class="c">&lt;!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP --&gt;</span>
+    <span class="nt">&lt;meta</span> <span class="na">http-equiv=</span><span class="s">"Content-Security-Policy"</span> <span class="na">content=</span><span class="s">"default-src 'self'; script-src 'self'"</span><span class="nt">&gt;</span>
+    <span class="nt">&lt;meta</span> <span class="na">http-equiv=</span><span class="s">"X-Content-Security-Policy"</span> <span class="na">content=</span><span class="s">"default-src 'self'; script-src 'self'"</span><span class="nt">&gt;</span>
+    <span class="nt">&lt;title&gt;</span>宠物连连看<span class="nt">&lt;/title&gt;</span>
+    <span class="nt">&lt;link</span> <span class="na">rel=</span><span class="s">"stylesheet"</span> <span class="na">type=</span><span class="s">"text/css"</span> <span class="na">href=</span><span class="s">"./electron/main.css"</span> <span class="nt">/&gt;</span>
+  <span class="nt">&lt;/head&gt;</span>
+  <span class="nt">&lt;body</span> <span class="na">style=</span><span class="s">"margin: 0;"</span><span class="nt">&gt;</span>
+    <span class="nt">&lt;embed</span> <span class="na">class=</span><span class="s">"game"</span> <span class="na">src=</span><span class="s">"./electron/assets/game.swf"</span><span class="nt">&gt;</span> <span class="nt">&lt;/embed&gt;</span>
+  <span class="nt">&lt;/body&gt;</span>
+<span class="nt">&lt;/html&gt;</span>
+</code></pre></div></div>
+<p>在<code class="language-plaintext highlighter-rouge">window.js</code>中，实现创建窗口方法，打开<code class="language-plaintext highlighter-rouge">index.html</code>。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code>  
+<span class="kd">const</span> <span class="p">{</span> <span class="nx">BrowserWindow</span> <span class="p">}</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">electron</span><span class="dl">'</span><span class="p">);</span>
+<span class="kd">const</span> <span class="nx">path</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">path</span><span class="dl">'</span><span class="p">);</span>
+
+<span class="kd">function</span> <span class="nf">createWindow</span> <span class="p">()</span> <span class="p">{</span>
+  <span class="kd">const</span> <span class="nx">win</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">BrowserWindow</span><span class="p">({</span>
+    <span class="na">width</span><span class="p">:</span> <span class="mi">800</span><span class="p">,</span>
+    <span class="na">height</span><span class="p">:</span> <span class="mi">600</span><span class="p">,</span>
+    <span class="na">useContentSize</span><span class="p">:</span> <span class="kc">true</span><span class="p">,</span>
+    <span class="na">webPreferences</span><span class="p">:</span> <span class="p">{</span>
+      <span class="na">plugins</span><span class="p">:</span> <span class="kc">true</span><span class="p">,</span>
+    <span class="p">}</span>
+  <span class="p">});</span>
+
+  <span class="nx">win</span><span class="p">.</span><span class="nf">loadFile</span><span class="p">(</span><span class="dl">'</span><span class="s1">index.html</span><span class="dl">'</span><span class="p">);</span>
+  <span class="kd">const</span> <span class="nx">contents</span> <span class="o">=</span> <span class="nx">win</span><span class="p">.</span><span class="nx">webContents</span><span class="p">;</span>
+  <span class="nx">contents</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="dl">"</span><span class="s2">did-finish-load</span><span class="dl">"</span><span class="p">,</span> <span class="p">()</span> <span class="o">=&gt;</span> <span class="p">{</span>
+    <span class="nx">contents</span><span class="p">.</span><span class="nf">insertCSS</span><span class="p">(</span><span class="dl">"</span><span class="s2">html, body { height: 100vh; width: 100vw; }</span><span class="dl">"</span><span class="p">);</span>
+  <span class="p">});</span>
+<span class="p">}</span>
+
+<span class="nx">module</span><span class="p">.</span><span class="nx">exports</span> <span class="o">=</span> <span class="nx">createWindow</span><span class="p">;</span>
+</code></pre></div></div>
+<p>在<code class="language-plaintext highlighter-rouge">plugins.js</code>中，根据不同的操作系统引入不同的Pepper Flash 插件。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="nx">getFlashPlugin</span> <span class="o">=</span> <span class="p">()</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="k">if </span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">platform</span> <span class="o">===</span> <span class="dl">"</span><span class="s2">win32</span><span class="dl">"</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">if </span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">arch</span> <span class="o">===</span> <span class="dl">"</span><span class="s2">x64</span><span class="dl">"</span><span class="p">)</span> <span class="p">{</span>
+      <span class="k">return</span> <span class="p">{</span>
+        <span class="na">pluginPath</span><span class="p">:</span> <span class="dl">"</span><span class="s2">pepflashplayer64_34_0_0_164.dll</span><span class="dl">"</span><span class="p">,</span>
+        <span class="na">version</span><span class="p">:</span> <span class="dl">"</span><span class="s2">34.0.0.164</span><span class="dl">"</span><span class="p">,</span>
+      <span class="p">};</span>
+    <span class="p">}</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+      <span class="na">pluginPath</span><span class="p">:</span> <span class="dl">"</span><span class="s2">pepflashplayer32_32_0_0_363.dll</span><span class="dl">"</span><span class="p">,</span>
+      <span class="na">version</span><span class="p">:</span> <span class="dl">"</span><span class="s2">32.0.0.363</span><span class="dl">"</span><span class="p">,</span>
+    <span class="p">};</span>
+  <span class="p">}</span>
+
+  <span class="k">if </span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">platform</span> <span class="o">===</span> <span class="dl">"</span><span class="s2">darwin</span><span class="dl">"</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">return</span> <span class="p">{</span>
+      <span class="na">pluginPath</span><span class="p">:</span> <span class="dl">"</span><span class="s2">PepperFlashPlayer.plugin</span><span class="dl">"</span><span class="p">,</span>
+      <span class="na">version</span><span class="p">:</span> <span class="dl">"</span><span class="s2">30.0.0.127</span><span class="dl">"</span><span class="p">,</span>
+    <span class="p">};</span>
+  <span class="p">}</span>
+
+  <span class="k">return</span> <span class="kc">null</span><span class="p">;</span>
+<span class="p">};</span>
+
+<span class="nx">module</span><span class="p">.</span><span class="nx">exports</span> <span class="o">=</span> <span class="p">{</span>
+  <span class="nx">getFlashPlugin</span>
+<span class="p">};</span>
+</code></pre></div></div>
+<p>在<code class="language-plaintext highlighter-rouge">main.js</code>中引入<code class="language-plaintext highlighter-rouge">plugins.js</code>和<code class="language-plaintext highlighter-rouge">window.js</code>并调用。</p>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="p">{</span> <span class="nx">app</span><span class="p">,</span> <span class="nx">BrowserWindow</span> <span class="p">}</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">electron</span><span class="dl">'</span><span class="p">);</span>
+<span class="kd">const</span> <span class="nx">path</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">path</span><span class="dl">'</span><span class="p">);</span>
+<span class="kd">const</span> <span class="p">{</span> <span class="nx">getFlashPlugin</span> <span class="p">}</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">./plugins</span><span class="dl">'</span><span class="p">);</span> 
+<span class="kd">const</span> <span class="nx">createWindow</span> <span class="o">=</span> <span class="nf">require</span><span class="p">(</span><span class="dl">'</span><span class="s1">./window</span><span class="dl">'</span><span class="p">);</span> 
+
+<span class="c1">// 获得系统里面flash插件的位置</span>
+<span class="kd">const</span> <span class="nx">flashPlugin</span> <span class="o">=</span> <span class="nf">getFlashPlugin</span><span class="p">();</span>
+<span class="kd">let</span> <span class="nx">flashFlag</span> <span class="o">=</span> <span class="kc">false</span><span class="p">;</span>
+<span class="k">if </span><span class="p">(</span><span class="nx">flashPlugin</span><span class="p">)</span> <span class="p">{</span>
+  <span class="kd">const</span> <span class="p">{</span> <span class="nx">pluginPath</span><span class="p">,</span> <span class="nx">version</span> <span class="p">}</span> <span class="o">=</span> <span class="nx">flashPlugin</span><span class="p">;</span>
+  <span class="nx">app</span><span class="p">.</span><span class="nx">commandLine</span><span class="p">.</span><span class="nf">appendSwitch</span><span class="p">(</span><span class="dl">"</span><span class="s2">ppapi-flash-path</span><span class="dl">"</span><span class="p">,</span> <span class="nx">path</span><span class="p">.</span><span class="nf">join</span><span class="p">(</span><span class="nx">__dirname</span><span class="p">,</span> <span class="dl">'</span><span class="s1">assets</span><span class="dl">'</span><span class="p">,</span> <span class="nx">pluginPath</span><span class="p">));</span>
+  <span class="nx">app</span><span class="p">.</span><span class="nx">commandLine</span><span class="p">.</span><span class="nf">appendSwitch</span><span class="p">(</span><span class="dl">"</span><span class="s2">ppapi-flash-version</span><span class="dl">"</span><span class="p">,</span> <span class="nx">version</span><span class="p">);</span>
+  <span class="nx">flashFlag</span> <span class="o">=</span> <span class="kc">true</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="nx">app</span><span class="p">.</span><span class="nf">whenReady</span><span class="p">().</span><span class="nf">then</span><span class="p">(()</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="k">if </span><span class="p">(</span><span class="o">!</span><span class="nx">flashFlag</span><span class="p">)</span> <span class="p">{</span>
+    <span class="nx">console</span><span class="p">.</span><span class="nf">error</span><span class="p">(</span><span class="dl">'</span><span class="s1">get flash plugin error</span><span class="dl">'</span><span class="p">);</span>
+  <span class="p">}</span>
+  <span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="dl">'</span><span class="s1">chrome version: </span><span class="dl">'</span><span class="p">,</span> <span class="nx">process</span><span class="p">.</span><span class="nx">versions</span><span class="p">.</span><span class="nx">chrome</span><span class="p">);</span> <span class="c1">//  Chromium v88 以上版本（包含 v88）内核的浏览器不再支持 Flash</span>
+  <span class="nf">createWindow</span><span class="p">();</span>
+<span class="p">});</span>
+
+<span class="c1">// 如果没有窗口打开则打开一个窗口 (macOS)</span>
+<span class="nx">app</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="dl">'</span><span class="s1">activate</span><span class="dl">'</span><span class="p">,</span> <span class="nf">function </span><span class="p">()</span> <span class="p">{</span>
+  <span class="k">if </span><span class="p">(</span><span class="nx">BrowserWindow</span><span class="p">.</span><span class="nf">getAllWindows</span><span class="p">().</span><span class="nx">length</span> <span class="o">===</span> <span class="mi">0</span><span class="p">)</span> <span class="nf">createWindow</span><span class="p">()</span>
+<span class="p">});</span>
+
+<span class="c1">// 关闭所有窗口时退出应用-windows--linux</span>
+<span class="nx">app</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="dl">'</span><span class="s1">window-all-closed</span><span class="dl">'</span><span class="p">,</span> <span class="nf">function </span><span class="p">()</span> <span class="p">{</span>
+  <span class="k">if </span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">platform</span> <span class="o">!==</span> <span class="dl">'</span><span class="s1">darwin</span><span class="dl">'</span><span class="p">)</span> <span class="nx">app</span><span class="p">.</span><span class="nf">quit</span><span class="p">()</span>
+<span class="p">});</span>
+</code></pre></div></div>
+<p>详细代码可看下面的源码。</p>
+
+<h1 id="2-源码">2 源码</h1>
+<p>github仓库：https://github.com/seminelee/electron-flash-linklink
+只需运行简单的命令，你就能得到一个桌面版的flash小游戏应用！希望你能收获你想要的快乐！</p>
+
+<h1 id="3-最终效果">3 最终效果</h1>
+<p><img src="/img/2021/08/game-electron.png" alt="最终效果" /></p>
+
+<h1 id="参考">参考</h1>
+<ul>
+  <li><a href="https://www.bookstack.cn/read/electronjs-8.0.0-zh/tutorial-using-pepper-flash-plugin.md">使用 Pepper Flash 插件</a></li>
+  <li><a href="https://www.electronjs.org/docs">electron 文档</a></li>
+</ul>

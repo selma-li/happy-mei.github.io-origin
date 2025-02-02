@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>小程序学习笔记之代码构成与框架结构 | Happy Mei</title>
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="小程序学习笔记之代码构成与框架结构" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="导言 小程序的项目代码文件大致分为JSON配置文件、WXML模板文件、WXSS样式文件、JS脚本逻辑文件。 小程序的框架MINA的核心是一个响应的数据绑定系统，也体现了MVVM的开发模式。小程序并不是“正宗”的MVVM，它是单向绑定的。" />
+<meta property="og:description" content="导言 小程序的项目代码文件大致分为JSON配置文件、WXML模板文件、WXSS样式文件、JS脚本逻辑文件。 小程序的框架MINA的核心是一个响应的数据绑定系统，也体现了MVVM的开发模式。小程序并不是“正宗”的MVVM，它是单向绑定的。" />
+<link rel="canonical" href="http://localhost:4000/app/2018/05/25/applet-1.html" />
+<meta property="og:url" content="http://localhost:4000/app/2018/05/25/applet-1.html" />
+<meta property="og:site_name" content="Happy Mei" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2018-05-25T11:26:53+12:00" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="小程序学习笔记之代码构成与框架结构" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2018-05-25T11:26:53+12:00","datePublished":"2018-05-25T11:26:53+12:00","description":"导言 小程序的项目代码文件大致分为JSON配置文件、WXML模板文件、WXSS样式文件、JS脚本逻辑文件。 小程序的框架MINA的核心是一个响应的数据绑定系统，也体现了MVVM的开发模式。小程序并不是“正宗”的MVVM，它是单向绑定的。","headline":"小程序学习笔记之代码构成与框架结构","mainEntityOfPage":{"@type":"WebPage","@id":"http://localhost:4000/app/2018/05/25/applet-1.html"},"url":"http://localhost:4000/app/2018/05/25/applet-1.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/assets/main.css"><link type="application/atom+xml" rel="alternate" href="http://localhost:4000/feed.xml" title="Happy Mei" /></head>
+<body><header class="site-header" role="banner">
+
+  <div class="wrapper"><a class="site-title" rel="author" href="/">Happy Mei</a><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="/about/">About</a></div>
+      </nav></div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">小程序学习笔记之代码构成与框架结构</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2018-05-25T11:26:53+12:00" itemprop="datePublished">May 25, 2018
+      </time></p>
+  </header>
+
+  <div class="post-content e-content" itemprop="articleBody">
+    <h2 id="导言">导言</h2>
+<p>小程序的项目代码文件大致分为JSON配置文件、WXML模板文件、WXSS样式文件、JS脚本逻辑文件。
+小程序的框架MINA的核心是一个响应的数据绑定系统，也体现了MVVM的开发模式。小程序并不是“正宗”的MVVM，它是单向绑定的。
+<!-- more --></p>
+
+<h2 id="代码构成">代码构成</h2>
+<h3 id="项目目录">项目目录</h3>
+<p>官方提供的quickstart例子的项目目录如下</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>wx_quickstart
+├── app.js
+├── app.json
+├── app.wxss
+├── pages
+│   ├── index
+│   │   ├── index.js
+│   │   ├── index.wxml
+│   │   └── index.wxss
+│   └── logs
+│       ├── logs.js
+│       ├── logs.json
+│       ├── logs.wxml
+│       └── logs.wxss
+├── project.config.json
+└── utils
+    └── util.js
+</code></pre></div></div>
+<p>可以看到，文件大致分为这4种</p>
+<ol>
+  <li>.json 后缀的 JSON 配置文件</li>
+  <li>.wxml 后缀的 WXML 模板文件</li>
+  <li>.wxss 后缀的 WXSS 样式文件</li>
+  <li>.js 后缀的 JS 脚本逻辑文件</li>
+</ol>
+
+<h3 id="appjson">app.json</h3>
+<p>以下是一个包含了所有配置选项的app.json。
+配置了页面文件的路径、窗口表现、设置网络超时时间、设置多tab等。</p>
+<div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="w">
+  </span><span class="nl">"pages"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+    </span><span class="s2">"pages/index/index"</span><span class="p">,</span><span class="w">
+    </span><span class="s2">"pages/logs/index"</span><span class="w">
+  </span><span class="p">],</span><span class="w">
+  </span><span class="nl">"window"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+    </span><span class="nl">"navigationBarTitleText"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Demo"</span><span class="w">
+  </span><span class="p">},</span><span class="w">
+  </span><span class="nl">"tabBar"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+    </span><span class="nl">"list"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w">
+      </span><span class="nl">"pagePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pages/index/index"</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"首页"</span><span class="w">
+    </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w">
+      </span><span class="nl">"pagePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pages/logs/logs"</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"日志"</span><span class="w">
+    </span><span class="p">}]</span><span class="w">
+  </span><span class="p">},</span><span class="w">
+  </span><span class="nl">"networkTimeout"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+    </span><span class="nl">"request"</span><span class="p">:</span><span class="w"> </span><span class="mi">10000</span><span class="p">,</span><span class="w">
+    </span><span class="nl">"downloadFile"</span><span class="p">:</span><span class="w"> </span><span class="mi">10000</span><span class="w">
+  </span><span class="p">},</span><span class="w">
+  </span><span class="nl">"debug"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div></div>
+
+<h3 id="wxml">wxml</h3>
+<p>wxml (WeiXin Markup Language)是框架设计的一套标签语言，结合基础组件、事件系统，可以构建出页面的结构。它的作用和<code class="language-plaintext highlighter-rouge">html</code>一样，都是负责页面的结构。
+基础组件包括：视图容器、基础内容、表单组件、导航、媒体组件、地图、画布、开放能力等。详细可以看官方文档的<a href="https://developers.weixin.qq.com/miniprogram/dev/component/">组件</a>介绍。
+wxml的<a href="https://developers.weixin.qq.com/miniprogram/dev/framework/view/wxml/">能力</a>主要有以下几点：</p>
+<ol>
+  <li>数据绑定
+ 使用 Mustache 语法（双大括号）将变量包起来，可以在双大括号内进行简单的运算，如三元运算等</li>
+  <li>列表渲染
+ 在组件上使用<code class="language-plaintext highlighter-rouge">wx:for</code>控制属性绑定一个数组，即可使用数组中各项的数据重复渲染该组件。</li>
+  <li>条件渲染
+ 在框架中，使用<code class="language-plaintext highlighter-rouge">wx:if</code>来判断是否需要渲染该代码块</li>
+  <li>模板
+ wxml提供模板（template），可以在模板中定义代码片段，然后在不同的地方调用。</li>
+  <li>事件
+ wxml的冒泡事件有：<code class="language-plaintext highlighter-rouge">touchstart</code>、<code class="language-plaintext highlighter-rouge">tap</code> 、<code class="language-plaintext highlighter-rouge">longpress</code>、<code class="language-plaintext highlighter-rouge">transitionend</code>、<code class="language-plaintext highlighter-rouge">touchforcechange</code>等，触摸类事件支持捕获阶段。
+ 可以在组件中绑定一个事件处理函数，事件绑定的写法以 key、value 的形式。key是<code class="language-plaintext highlighter-rouge">bind</code>则是普通的事件绑定，如<code class="language-plaintext highlighter-rouge">bindtap</code>或<code class="language-plaintext highlighter-rouge">bind:tap</code>；<code class="language-plaintext highlighter-rouge">catch</code>事件绑定可以阻止冒泡事件向上冒泡；<code class="language-plaintext highlighter-rouge">capture-bind</code>在捕获阶段监听事件；<code class="language-plaintext highlighter-rouge">capture-catch</code>则中断捕获阶段和取消冒泡阶段。</li>
+</ol>
+
+<h3 id="wxss">wxss</h3>
+<p>wxss (WeiXin Style Sheets)是一套样式语言，用于描述<code class="language-plaintext highlighter-rouge">WXML</code>的组件样式。它的作用和<code class="language-plaintext highlighter-rouge">css</code>一样，都是负责页面的样式。
+与<code class="language-plaintext highlighter-rouge">css</code>相比，wxss的特性有</p>
+<ol>
+  <li>
+    <p>尺寸单位
+ rpx（responsive pixel）: 可以根据屏幕宽度进行自适应。规定屏幕宽为750rpx (iphone6) 。即，以750rpx为基准，对于不同大小的屏幕放大或缩小。因此，设计师可以用 iPhone6 作为视觉稿的标准。
+ <img src="/img/2018/05/applet-wxss.jpeg" alt="rpx" /></p>
+  </li>
+  <li>样式导入
+ 使用@import语句可以导入外联样式表。</li>
+  <li>选择器
+ 比起<code class="language-plaintext highlighter-rouge">css</code>，只支持部分选择器，包括<code class="language-plaintext highlighter-rouge">.class</code>、<code class="language-plaintext highlighter-rouge">#id</code>、<code class="language-plaintext highlighter-rouge">element</code>、<code class="language-plaintext highlighter-rouge">element, element</code>、<code class="language-plaintext highlighter-rouge">::after</code>、<code class="language-plaintext highlighter-rouge">::before</code></li>
+  <li>全局样式与局部样式
+ 定义在 app.wxss 中的样式为全局样式，作用于每一个页面。在 page 的 wxss 文件中定义的样式为局部样式，只作用在对应的页面，并会覆盖 app.wxss 中相同的选择器。</li>
+  <li>本地资源无法通过 css 获取
+ 因此，在设置<code class="language-plaintext highlighter-rouge">background-image</code>属性时，可以使用网络图片，或者 base64，或者使用<image></image>标签代替；在设置<code class="language-plaintext highlighter-rouge">@font-face</code>的<code class="language-plaintext highlighter-rouge">src</code>属性时，需要把字体文件转换成base64，可以到<a href="https://transfonter.org/">https://transfonter.org/</a>转换。</li>
+</ol>
+
+<h3 id="js">js</h3>
+<p>需要注意的一点是：小程序的js运行环境是JsCore，不是浏览器，不能使用window与document对象。
+<code class="language-plaintext highlighter-rouge">zepto</code>/<code class="language-plaintext highlighter-rouge">jquery</code>会使用到window对象和document对象，所以也无法使用。</p>
+
+<blockquote>
+  <p>JsCore（JavaScriptCore）
+对JS进行解析和提供执行环境。iOS7后苹果推出，极大地方便了我们对js的操作。我们可以脱离webview直接运行我们的js。JSCore 只是实现了标准 JavaScript 语言，所以也自然就没有浏览器对象（BOM）等。微信小程序框架的native端与js端通过JsCore来相互通信。</p>
+</blockquote>
+
+<h2 id="框架结构">框架结构</h2>
+<h3 id="mina">MINA</h3>
+<p>小程序的框架MINA的核心是一个响应的数据绑定系统，也体现了MVVM的开发模式(例如 React, Vue)的思想。
+下面就是MVVM的框架结构
+<img src="/img/2018/05/applet-mvvm.jpeg" alt="mvvm" /></p>
+<ul>
+  <li>View：视图</li>
+  <li>ViewModel：与视图数据绑定；获取Model的变更，在必要时更新View</li>
+  <li>Model：数据（与后端的沟通、AJAX请求以及对数据的处理）</li>
+</ul>
+
+<p>小程序的框架结构如下：
+<img src="/img/2018/05/applet-structure.jpeg" alt="structure" />
+渲染的过程是这样的：</p>
+<ol>
+  <li>提供了JavsScript运行环境（JsCore），由JavaScript编写的业务代码完成逻辑层的处理</li>
+  <li>通过数据传输接口（注册Page时的data属性及后续的setData方法调用）将逻辑层的数据传输给视图层。</li>
+  <li>视图层由WXML语言编写的模板通过“数据绑定”与逻辑层传输过来的数据merge成展现结果并展现</li>
+  <li>视图的样式控制由WXSS语言编写的样式规则进行配置</li>
+</ol>
+
+<h3 id="与vue的区别">与Vue的区别</h3>
+<p>最大的区别就是，小程序并不是“正宗”的MVVM。在数据绑定上，它是单向绑定的。而vue是双向的。
+如要实现一个提供一个输入框，并且把用户的输入同步显示到视图，如下图
+<img src="/img/2018/05/applet-vue.jpeg" alt="vue" />
+在vue中是这样实现的：</p>
+<div class="language-html highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nt">&lt;div</span> <span class="na">id=</span><span class="s">"app"</span><span class="nt">&gt;</span>
+  
+<span class="nt">&lt;/div&gt;</span>
+</code></pre></div></div>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">var</span> <span class="nx">app</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">Vue</span><span class="p">({</span>
+  <span class="na">el</span><span class="p">:</span> <span class="dl">'</span><span class="s1">#app</span><span class="dl">'</span><span class="p">,</span>
+  <span class="na">data</span><span class="p">:</span> <span class="p">{</span>
+    <span class="na">message</span><span class="p">:</span> <span class="dl">'</span><span class="s1">Hello Vue!</span><span class="dl">'</span>
+  <span class="p">}</span>
+<span class="p">})</span>
+</code></pre></div></div>
+<p>在小程序中是这样实现的</p>
+<div class="language-xml highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nt">&lt;view</span> <span class="na">class=</span><span class="s">"section"</span><span class="nt">&gt;</span>
+  <span class="nt">&lt;view</span> <span class="na">class=</span><span class="s">"section__title"</span><span class="nt">&gt;</span>你输入的是：<span class="nt">&lt;/view&gt;</span>
+  <span class="nt">&lt;input</span>  <span class="na">bindinput=</span><span class="s">"bindKeyInput"</span> <span class="na">placeholder=</span><span class="s">"输入同步到view中"</span><span class="nt">/&gt;</span>
+<span class="nt">&lt;/view&gt;</span>
+</code></pre></div></div>
+<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nc">Page</span><span class="p">({</span>
+  <span class="na">data</span><span class="p">:</span> <span class="p">{</span>
+    <span class="na">inputValue</span><span class="p">:</span> <span class="dl">''</span>
+  <span class="p">},</span>
+  <span class="na">bindKeyInput</span><span class="p">:</span> <span class="kd">function</span><span class="p">(</span><span class="nx">e</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">this</span><span class="p">.</span><span class="nf">setData</span><span class="p">({</span>
+      <span class="na">inputValue</span><span class="p">:</span> <span class="nx">e</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">value</span>
+    <span class="p">})</span>
+  <span class="p">}</span>
+<span class="p">})</span>
+</code></pre></div></div>
+<p>因为，微信小程序的JS逻辑层与视图层分散在两个不同的上下文环境中（JS逻辑跑在JsCore中，视图层的渲染包括模板渲染、样式应用、事件派发却都在native环境中）。所以数据对象(view-model)在两层间没有共享，并且同步通信的成本太高。
+因此，微信小程序在初始化之后，再对原来的数据对象进行任何更改，都始终不会生效，需要调用<code class="language-plaintext highlighter-rouge">setData</code>。以及，在事件冒泡的阻止上，微信小程序在监听时即决定是否阻止事件冒泡。</p>
+
+<h2 id="参考">参考</h2>
+<ul>
+  <li><a href="https://developers.weixin.qq.com/miniprogram/dev/">微信公众平台－小程序</a></li>
+  <li><a href="https://www.zhihu.com/question/50920642?sort=created">微信小程序底层的实现原理是怎样的？</a></li>
+</ul>
+
+  </div><a class="u-url" href="/app/2018/05/25/applet-1.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Happy Mei</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Happy Mei</li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/happy-mei"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#github"></use></svg> <span class="username">happy-mei</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>A frontend developer&#39;s blog</p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>
