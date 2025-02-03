@@ -3,7 +3,7 @@
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1"><!-- Begin Jekyll SEO tag v2.8.0 -->
-<title>移动端重构遇到的坑（长期更新） | Happy Mei</title>
+<title>移动端重构遇到的坑（长期更新） | Mei’s Blog</title>
 <meta name="generator" content="Jekyll v4.4.1" />
 <meta property="og:title" content="移动端重构遇到的坑（长期更新）" />
 <meta property="og:locale" content="en_US" />
@@ -11,7 +11,7 @@
 <meta property="og:description" content="这篇文章用来记录平时移动端重构遇到的坑，以备忘，长期更新。 键盘遮挡影响布局 坑：ios下fixed属性失效。在编辑框输入内容时会弹出软键盘，而手机屏幕区域有限往往会遮住输入界面。 如下面截图，图片来自%幻#影% - 博客园 fix： 方法一：css 设置flex:1 .container { /* 父类 */ display: flex; } .container-content { /* 不想被遮挡的内容所在类 */ flex: 1; } 方法二：js 监听输入框focus事件，聚焦时上移页面，失焦时恢复原状 $(&#39;input&#39;).on(&#39;focus&#39;, function() { $(&#39;.container-content&#39;).css(&#39;transform&#39;,&#39;translateY(-50%)&#39;); }) $(&#39;.container-content&#39;).on(&#39;click&#39;, function() { $(&#39;.container-content&#39;).css(&#39;transform&#39;,&#39;translateY(0)&#39;); })" />
 <link rel="canonical" href="http://localhost:4000/ux/2016/11/04/experience-1.html" />
 <meta property="og:url" content="http://localhost:4000/ux/2016/11/04/experience-1.html" />
-<meta property="og:site_name" content="Happy Mei" />
+<meta property="og:site_name" content="Mei’s Blog" />
 <meta property="og:type" content="article" />
 <meta property="article:published_time" content="2016-11-04T13:47:34+13:00" />
 <meta name="twitter:card" content="summary" />
@@ -19,10 +19,10 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2016-11-04T13:47:34+13:00","datePublished":"2016-11-04T13:47:34+13:00","description":"这篇文章用来记录平时移动端重构遇到的坑，以备忘，长期更新。 键盘遮挡影响布局 坑：ios下fixed属性失效。在编辑框输入内容时会弹出软键盘，而手机屏幕区域有限往往会遮住输入界面。 如下面截图，图片来自%幻#影% - 博客园 fix： 方法一：css 设置flex:1 .container { /* 父类 */ display: flex; } .container-content { /* 不想被遮挡的内容所在类 */ flex: 1; } 方法二：js 监听输入框focus事件，聚焦时上移页面，失焦时恢复原状 $(&#39;input&#39;).on(&#39;focus&#39;, function() { $(&#39;.container-content&#39;).css(&#39;transform&#39;,&#39;translateY(-50%)&#39;); }) $(&#39;.container-content&#39;).on(&#39;click&#39;, function() { $(&#39;.container-content&#39;).css(&#39;transform&#39;,&#39;translateY(0)&#39;); })","headline":"移动端重构遇到的坑（长期更新）","mainEntityOfPage":{"@type":"WebPage","@id":"http://localhost:4000/ux/2016/11/04/experience-1.html"},"url":"http://localhost:4000/ux/2016/11/04/experience-1.html"}</script>
 <!-- End Jekyll SEO tag -->
-<link rel="stylesheet" href="/assets/main.css"><link type="application/atom+xml" rel="alternate" href="http://localhost:4000/feed.xml" title="Happy Mei" /></head>
+<link rel="stylesheet" href="/assets/main.css"><link type="application/atom+xml" rel="alternate" href="http://localhost:4000/feed.xml" title="Mei&apos;s Blog" /></head>
 <body><header class="site-header" role="banner">
 
-  <div class="wrapper"><a class="site-title" rel="author" href="/">Happy Mei</a><nav class="site-nav">
+  <div class="wrapper"><a class="site-title" rel="author" href="/">Mei&#39;s Blog</a><nav class="site-nav">
         <input type="checkbox" id="nav-trigger" class="nav-trigger" />
         <label for="nav-trigger">
           <span class="menu-icon">
@@ -139,12 +139,12 @@ fix：</p>
 
   <div class="wrapper">
 
-    <h2 class="footer-heading">Happy Mei</h2>
+    <h2 class="footer-heading">Mei&#39;s Blog</h2>
 
     <div class="footer-col-wrapper">
       <div class="footer-col footer-col-1">
         <ul class="contact-list">
-          <li class="p-name">Happy Mei</li></ul>
+          <li class="p-name">Mei&#39;s Blog</li></ul>
       </div>
 
       <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/happy-mei"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#github"></use></svg> <span class="username">happy-mei</span></a></li></ul>
